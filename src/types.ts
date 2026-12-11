@@ -36,6 +36,7 @@ export type GameStage =
   | 'theme_reveal'
   | 'privacy_interstitial'
   | 'active_turn'
+  | 'round_hub'
   | 'last_turn_interstitial'
   | 'scoreboard';
 

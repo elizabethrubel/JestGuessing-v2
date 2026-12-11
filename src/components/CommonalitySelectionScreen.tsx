@@ -38,15 +38,15 @@ export const CommonalitySelectionScreen: React.FC<CommonalitySelectionScreenProp
   return (
     <div
       id="commonality-selection-screen"
-      className="w-full max-w-6xl mx-auto flex-1 flex flex-col justify-between py-2.5 sm:py-6 px-5 sm:px-10 select-none h-[100dvh] overflow-hidden"
+      className="w-full max-w-6xl mx-auto flex-1 flex flex-col justify-between py-2 sm:py-4 px-5 sm:px-10 select-none h-[100dvh] overflow-hidden"
     >
       <TopNavBar onGoHome={onGoHome} onOpenRules={onOpenRules} />
 
       {/* Main Content: Editorial Decree Selection with Zero Scrolling */}
-      <div className="my-auto py-2 sm:py-6 flex-1 flex flex-col justify-center space-y-3.5 sm:space-y-6 w-full min-h-0">
+      <div className="my-auto py-1 sm:py-3 flex-1 flex flex-col justify-center space-y-3 sm:space-y-5 w-full min-h-0">
         {/* Header with Owl Scholar Emblem & Shepherd Star Motif */}
-        <div className="flex flex-col sm:flex-row items-center justify-between border-b border-[#f4efe4]/20 pb-2.5 sm:pb-4 shrink-0 gap-3">
-          <div className="text-center sm:text-left space-y-1 sm:space-y-2">
+        <div className="flex items-center justify-between border-b border-[#f4efe4]/20 pb-2.5 sm:pb-4 shrink-0 gap-3 sm:gap-5">
+          <div className="text-left space-y-1 sm:space-y-2 min-w-0">
             <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium uppercase tracking-[0.22em] text-[#b9bfff]">
               <ShepherdStar size={14} className="text-[#b9bfff]" />
               <span>ACT II // SECRET BOND FOR {players.length} PLAYERS</span>
@@ -59,7 +59,7 @@ export const CommonalitySelectionScreen: React.FC<CommonalitySelectionScreenProp
           <img
             src="/assets/illus-owl-scholar.png"
             alt="Medieval folk woodblock of a bespectacled owl scholar perched on an inkwell holding a decree scroll with tumbling dice and 7-pointed stars"
-            className="hidden sm:block w-24 lg:w-28 h-auto object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.5)] shrink-0"
+            className="w-24 xs:w-28 sm:w-40 lg:w-48 max-h-[16dvh] sm:max-h-[24dvh] h-auto object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.5)] shrink-0"
           />
         </div>
 
@@ -73,10 +73,10 @@ export const CommonalitySelectionScreen: React.FC<CommonalitySelectionScreenProp
                 key={cand.id}
                 type="button"
                 onClick={() => onSelectCommonality(cand)}
-                className={`w-full text-left p-3.5 sm:p-5 lg:p-6 border transition-all cursor-pointer flex lg:flex-col items-center lg:items-start justify-start gap-3.5 sm:gap-4 relative group ${
+                className={`w-full text-left p-3.5 sm:p-5 lg:p-6 rounded-2xl border transition-all cursor-pointer flex lg:flex-col items-center lg:items-start justify-start gap-3.5 sm:gap-4 relative group ${
                   isSelected
-                    ? 'bg-[#b9bfff]/[0.09] border-[#b9bfff] shadow-[0_0_30px_rgba(185,191,255,0.12)]'
-                    : 'bg-[#09120e]/70 border-[#f4efe4]/25 hover:border-[#f4efe4]/60'
+                    ? 'bg-[#b9bfff]/[0.11] border-[#b9bfff] shadow-[0_4px_24px_rgba(185,191,255,0.14)]'
+                    : 'bg-[#09120e]/70 border-[#f4efe4]/22 hover:border-[#f4efe4]/55 hover:bg-[#f4efe4]/[0.04]'
                 }`}
               >
                 {/* Top/Left: 1-Bit Pixelated Ring Number ( 1 / 2 / 3 ) + Shepherd Star when selected */}
@@ -134,15 +134,18 @@ export const CommonalitySelectionScreen: React.FC<CommonalitySelectionScreenProp
             type="button"
             disabled={isLoading || !selectedCommonality}
             onClick={() => onConfirmAndStart(selectedCommonality)}
-            className="w-full min-h-[50px] sm:min-h-[52px] py-3.5 sm:py-4 px-6 border border-[#f4efe4] bg-[#f4efe4] text-[#09120e] hover:bg-[#b9bfff] hover:border-[#b9bfff] active:scale-[0.99] disabled:opacity-40 text-xs sm:text-[13px] font-semibold uppercase tracking-[0.2em] transition-all cursor-pointer flex items-center justify-center space-x-2"
+            className="m3-btn m3-btn-filled w-full min-h-[52px]"
           >
             {isLoading ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin text-[#09120e]" />
-                <span>DIVINING IDENTITIES...</span>
+                <span>Divining identities...</span>
               </>
             ) : (
-              <span>START ROUND →</span>
+              <>
+                <span>Start Round</span>
+                <span aria-hidden="true">→</span>
+              </>
             )}
           </button>
 
@@ -151,18 +154,20 @@ export const CommonalitySelectionScreen: React.FC<CommonalitySelectionScreenProp
             <button
               type="button"
               onClick={onBackToSetup}
-              className="min-h-[42px] py-2 px-4 border border-[#f4efe4]/40 hover:border-[#f4efe4] text-[#f4efe4]/75 hover:text-[#f4efe4] text-xs font-medium uppercase tracking-[0.16em] transition-all cursor-pointer text-center"
+              className="m3-btn m3-btn-sm m3-btn-outlined w-full"
             >
-              ← PLAYERS
+              <span aria-hidden="true">←</span>
+              <span>Players</span>
             </button>
 
             <button
               type="button"
               onClick={onRefreshCandidates}
-              className="min-h-[42px] py-2 px-4 border border-[#f4efe4]/40 hover:border-[#b9bfff] text-[#f4efe4]/85 hover:text-[#b9bfff] text-xs font-medium uppercase tracking-[0.16em] transition-all cursor-pointer text-center"
+              className="m3-btn m3-btn-sm m3-btn-surface w-full"
               title="Draw new candidate decrees"
             >
-              ↻ REROLL DECREES
+              <span aria-hidden="true">↻</span>
+              <span>Reroll Decrees</span>
             </button>
           </div>
         </div>

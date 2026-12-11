@@ -9,7 +9,8 @@ import dotenv from "dotenv";
 var VERIFIED_CATEGORIES = [
   {
     id: "glasses-spectacles-goggles",
-    keywords: ["glasses", "spectacles", "goggles"],
+    commonalityIds: [72],
+    keywords: ["oversized glasses", "spectacles", "goggles"],
     trait: "Both characters wear prominent, oversized glasses, spectacles, or goggles.",
     name: "All characters wear glasses, spectacles, or goggles",
     characters: [
@@ -42,7 +43,8 @@ var VERIFIED_CATEGORIES = [
   },
   {
     id: "iconic-hats",
-    keywords: ["hat", "fedora", "top hat", "cowboy hat", "wizard hat", "headwear"],
+    commonalityIds: [73],
+    keywords: ["iconic hat", "fedora", "top hat", "cowboy hat", "wizard hat"],
     trait: "Both characters wear an iconic hat (fedora, top hat, cowboy hat, or wizard hat) that rarely comes off.",
     name: "All characters wear an iconic hat",
     characters: [
@@ -70,7 +72,8 @@ var VERIFIED_CATEGORIES = [
   },
   {
     id: "bald-hairless",
-    keywords: ["bald", "hairless", "lack any head hair"],
+    commonalityIds: [71],
+    keywords: ["completely bald", "lack any head hair"],
     trait: "Both characters are completely bald or lack any head hair by design.",
     name: "All characters are completely bald or lack head hair",
     characters: [
@@ -98,7 +101,8 @@ var VERIFIED_CATEGORIES = [
   },
   {
     id: "masks-helmets-disguises",
-    keywords: ["mask", "helmet", "disguise", "conceal their true face"],
+    commonalityIds: [4],
+    keywords: ["conceal their true face", "behind a mask", "mask, helmet"],
     trait: "Both characters conceal their true face behind a mask, helmet, or heavy disguise.",
     name: "All characters conceal their face behind a mask or helmet",
     characters: [
@@ -124,7 +128,8 @@ var VERIFIED_CATEGORIES = [
   },
   {
     id: "cybernetic-robotic-limbs",
-    keywords: ["limb", "cybernetic", "robotic", "prosthetic", "bionic"],
+    commonalityIds: [1],
+    keywords: ["cybernetic limbs", "robotic, or cybernetic limbs", "prosthetic limb"],
     trait: "Both characters have artificial, robotic, or cybernetic limbs.",
     name: "All characters have artificial, robotic, or cybernetic limbs",
     characters: [
@@ -146,7 +151,8 @@ var VERIFIED_CATEGORIES = [
   },
   {
     id: "sleuths-and-detectives",
-    keywords: ["detective", "sleuth", "investigator", "solving mysteries"],
+    commonalityIds: [52],
+    keywords: ["private investigators, detectives", "detectives or crime investigators"],
     trait: "Both characters work as cynical private investigators, detectives, or bounty hunters.",
     name: "All characters are detectives or crime investigators",
     characters: [
@@ -168,9 +174,10 @@ var VERIFIED_CATEGORIES = [
   },
   {
     id: "magic-wizards-witches",
-    keywords: ["magic", "wizard", "sorcerer", "witch", "spell"],
-    trait: "Both characters possess extraordinary magical abilities or belong to an arcane order.",
-    name: "All characters are wizards, witches, or magic wielders",
+    commonalityIds: [172],
+    keywords: ["governed by magic or supernatural rules", "extraordinary magical abilities"],
+    trait: "Both characters originate from a world or setting governed by magic or supernatural rules.",
+    name: "All characters come from a magical or supernatural world",
     characters: [
       { name: "Harry Potter", origin: "Harry Potter", wikiSlug: "Harry_Potter_(character)", hint: "Gryffindor wizard who defeated Lord Voldemort", traitVerification: "Trained wizard at Hogwarts School of Witchcraft and Wizardry" },
       { name: "Gandalf", origin: "The Lord of the Rings", wikiSlug: "Gandalf", hint: "Istari wizard who stood against the Balrog", traitVerification: "One of the five immortal Istari wizards sent to Middle-earth" },
@@ -188,7 +195,8 @@ var VERIFIED_CATEGORIES = [
   },
   {
     id: "fathers",
-    keywords: ["father", "fathers", "paternal"],
+    commonalityIds: [12],
+    keywords: ["are fathers"],
     trait: "Both characters are fathers.",
     name: "All characters are fathers",
     characters: [
@@ -208,7 +216,8 @@ var VERIFIED_CATEGORIES = [
   },
   {
     id: "time-travelers",
-    keywords: ["time", "travel through time", "manipulate time", "time-loop"],
+    commonalityIds: [29],
+    keywords: ["travel through time", "manipulate the flow of time"],
     trait: "Both characters possess the ability to travel through time or manipulate the flow of time.",
     name: "All characters can travel through time or manipulate time",
     characters: [
@@ -226,9 +235,10 @@ var VERIFIED_CATEGORIES = [
   },
   {
     id: "food-culinary",
-    keywords: ["chef", "cook", "baker", "culinary", "food or drink"],
+    commonalityIds: [77],
+    keywords: ["professional chefs", "bakers, or culinary"],
     trait: "Both characters are professional chefs, bakers, or culinary perfectionists.",
-    name: "All characters are chefs, cooks, or food obsessed",
+    name: "All characters are professional chefs, bakers, or culinary perfectionists",
     characters: [
       { name: "Gordon Ramsay", origin: "Celebrity Chef / TV", wikiSlug: "Gordon_Ramsay", hint: "Fiery Michelin-starred restaurateur and Hell's Kitchen host", traitVerification: "World-renowned professional multi-Michelin-starred chef" },
       { name: "Julia Child", origin: "Culinary Icon", wikiSlug: "Julia_Child", hint: "Pioneering chef who popularized French cuisine on television", traitVerification: "Iconic professional television chef and cookbook author" },
@@ -236,15 +246,18 @@ var VERIFIED_CATEGORIES = [
       { name: "SpongeBob SquarePants", origin: "Nickelodeon", wikiSlug: "SpongeBob_SquarePants_(character)", hint: "Enthusiastic fry cook at the Krusty Krab", traitVerification: "Head fry cook making signature Krabby Patties" },
       { name: "Sanji", origin: "One Piece", wikiSlug: "Sanji_(One_Piece)", hint: "Black Leg martial artist and Straw Hat chef", traitVerification: "Professional head cook of the Straw Hat pirate crew" },
       { name: "Monica Geller", origin: "Friends", wikiSlug: "Monica_Geller", hint: "Perfectionist head chef living in Manhattan", traitVerification: "Professional executive restaurant head chef" },
-      { name: "Homer Simpson", origin: "The Simpsons", wikiSlug: "Homer_Simpson", hint: "Obsessed with pink frosted donuts and pork chops", traitVerification: "Famous for extreme, unending obsession with food and beer" },
-      { name: "Garfield", origin: "Jim Davis", wikiSlug: "Garfield_(character)", hint: "Cynical orange tabby cat who hates Mondays and loves lasagna", traitVerification: "Obsessed exclusively with eating lasagna, pizza, and sleeping" },
-      { name: "Cookie Monster", origin: "Sesame Street", wikiSlug: "Cookie_Monster", hint: "Blue Muppet who devours baked chocolate chip sweets", traitVerification: "Obsessed with eating cookies continuously" },
-      { name: "Guy Fieri", origin: "Food Network", wikiSlug: "Guy_Fieri", hint: "Host of Diners, Drive-Ins and Dives", traitVerification: "Restaurateur and television culinary personality" }
+      { name: "Bob Belcher", origin: "Bob's Burgers", wikiSlug: "Bob_Belcher", hint: "Mustachioed burger-of-the-day restaurateur", traitVerification: "Passionate chef and owner of Bob's Burgers restaurant" },
+      { name: "Princess Tiana", origin: "The Princess and the Frog", wikiSlug: "Tiana_(Disney)", hint: "Talented New Orleans cook who dreams of opening Tiana's Palace", traitVerification: "Master chef famous for her gumbo and beignets" },
+      { name: "Swedish Chef", origin: "The Muppets", wikiSlug: "Swedish_Chef", hint: 'Muppet kitchen artist singing "Bork Bork Bork!"', traitVerification: "Professional television kitchen chef of The Muppet Show" },
+      { name: "Guy Fieri", origin: "Food Network", wikiSlug: "Guy_Fieri", hint: "Host of Diners, Drive-Ins and Dives", traitVerification: "Restaurateur and television culinary personality" },
+      { name: "Carmy Berzatto", origin: "The Bear", wikiSlug: "The_Bear_(TV_series)", hint: "Fine-dining prodigy running a chaotic Chicago sandwich shop", traitVerification: "Award-winning fine-dining chef striving for Michelin stars" },
+      { name: "Paul Hollywood", origin: "The Great British Bake Off", wikiSlug: "Paul_Hollywood", hint: "Master baker famous for his coveted handshakes", traitVerification: "Professional master artisan baker and baking judge" }
     ]
   },
   {
     id: "green-design",
-    keywords: ["green", "predominantly green"],
+    commonalityIds: [58],
+    keywords: ["predominantly green"],
     trait: "Both characters are predominantly green in character design or wardrobe.",
     name: "All characters are predominantly green",
     characters: [
@@ -263,7 +276,8 @@ var VERIFIED_CATEGORIES = [
   },
   {
     id: "blue-design",
-    keywords: ["blue", "predominantly blue"],
+    commonalityIds: [59],
+    keywords: ["predominantly blue"],
     trait: "Both characters are predominantly blue in character design or wardrobe.",
     name: "All characters are predominantly blue",
     characters: [
@@ -281,7 +295,8 @@ var VERIFIED_CATEGORIES = [
   },
   {
     id: "legendary-weapons",
-    keywords: ["weapon", "sword", "hammer", "staff", "named weapon", "legendary, named weapon"],
+    commonalityIds: [24],
+    keywords: ["legendary, named weapon", "legendary named weapon"],
     trait: "Both characters wield a legendary, named weapon (e.g., a specific sword, hammer, or staff).",
     name: "All characters wield a legendary named weapon",
     characters: [
@@ -301,7 +316,8 @@ var VERIFIED_CATEGORIES = [
   },
   {
     id: "scars-eyepatches",
-    keywords: ["scar", "eyepatch", "facial marking"],
+    commonalityIds: [2],
+    keywords: ["iconic scar", "eyepatch, or facial marking"],
     trait: "Both characters are known for an iconic scar, eyepatch, or facial marking.",
     name: "All characters have an iconic scar, eyepatch, or facial marking",
     characters: [
@@ -320,7 +336,8 @@ var VERIFIED_CATEGORIES = [
   },
   {
     id: "superhuman-durability",
-    keywords: ["superhuman durability", "regenerative healing", "healing factor", "durability"],
+    commonalityIds: [3],
+    keywords: ["superhuman durability", "regenerative healing"],
     trait: "Both characters possess superhuman durability or regenerative healing.",
     name: "All characters possess superhuman durability or regenerative healing",
     characters: [
@@ -336,7 +353,8 @@ var VERIFIED_CATEGORIES = [
   },
   {
     id: "animal-companions",
-    keywords: ["pet", "animal familiar", "animal companion", "accompanied by a loyal pet"],
+    commonalityIds: [14],
+    keywords: ["accompanied by a loyal pet", "loyal pet or animal familiar"],
     trait: "Both characters are accompanied by a loyal pet or animal familiar.",
     name: "All characters are accompanied by a loyal pet or animal familiar",
     characters: [
@@ -354,7 +372,8 @@ var VERIFIED_CATEGORIES = [
   },
   {
     id: "breaking-fourth-wall",
-    keywords: ["fourth wall", "break the fourth wall", "acknowledge the audience"],
+    commonalityIds: [48],
+    keywords: ["break the fourth wall", "acknowledge the audience"],
     trait: "Both characters regularly break the fourth wall and acknowledge the audience.",
     name: "All characters regularly break the fourth wall and acknowledge the audience",
     characters: [
@@ -371,7 +390,8 @@ var VERIFIED_CATEGORIES = [
   },
   {
     id: "exiled-royalty",
-    keywords: ["royalty", "exiled", "renounced their throne", "throne"],
+    commonalityIds: [18],
+    keywords: ["royalty who were exiled", "renounced their throne"],
     trait: "Both characters are royalty who were exiled or willingly renounced their throne.",
     name: "All characters are royalty who were exiled or renounced their throne",
     characters: [
@@ -388,7 +408,8 @@ var VERIFIED_CATEGORIES = [
   },
   {
     id: "frozen-stasis",
-    keywords: ["sealed away", "frozen", "stasis", "centuries before awakening"],
+    commonalityIds: [38],
+    keywords: ["sealed away, frozen", "trapped in stasis for centuries"],
     trait: "Both characters were sealed away, frozen, or trapped in stasis for centuries before awakening.",
     name: "All characters were frozen or trapped in stasis for centuries",
     characters: [
@@ -404,9 +425,10 @@ var VERIFIED_CATEGORIES = [
   },
   {
     id: "legendary-mentors",
-    keywords: ["mentor", "prot\xE9g\xE9", "impulsive or rebellious", "mentors an impulsive"],
+    commonalityIds: [16],
+    keywords: ["mentor an impulsive or rebellious", "guiding an impulsive prot\xE9g\xE9"],
     trait: "Both characters mentor an impulsive or rebellious younger prot\xE9g\xE9.",
-    name: "All characters are wise mentors guiding an impulsive prot\xE9g\xE9",
+    name: "All characters mentor an impulsive or rebellious younger prot\xE9g\xE9",
     characters: [
       { name: "Yoda", origin: "Star Wars", wikiSlug: "Yoda", hint: "Jedi Grand Master training the impatient Luke Skywalker on Dagobah", traitVerification: "Trained the reckless, impatient young Luke Skywalker in the ways of the Force" },
       { name: "Obi-Wan Kenobi", origin: "Star Wars", wikiSlug: "Obi-Wan_Kenobi", hint: "Jedi Master who mentored the headstrong Anakin and young Luke", traitVerification: "Mentored the headstrong Anakin Skywalker and guided Luke in his early trials" },
@@ -417,6 +439,615 @@ var VERIFIED_CATEGORIES = [
       { name: "Philoctetes", origin: "Disney / Greek Myth", wikiSlug: "Hercules_(1997_film)", hint: "Gruff satyr trainer of clumsy young heroes including Hercules", traitVerification: "Trained the clumsy, impatient young Hercules to become a true hero" },
       { name: "Professor X (Charles Xavier)", origin: "Marvel / X-Men", wikiSlug: "Professor_X", hint: "Telepathic founder tutoring impulsive young mutants at his school", traitVerification: "Founded Xavier's School to teach and mentor unruly young mutant youths" },
       { name: "Kakashi Hatake", origin: "Naruto", wikiSlug: "Kakashi_Hatake", hint: "Jonin sensei managing the defiant Naruto and vengeful Sasuke", traitVerification: "Leader and teacher of Team 7, guiding the loud, rebellious Naruto Uzumaki" }
+    ]
+  },
+  {
+    id: "iconic-capes-cloaks",
+    commonalityIds: [7],
+    keywords: ["iconic longcoat, cape, or cloak"],
+    trait: "Both characters wear an iconic longcoat, cape, or cloak that defines their silhouette.",
+    name: "All characters wear an iconic longcoat, cape, or cloak",
+    characters: [
+      { name: "Superman", origin: "DC Comics", wikiSlug: "Superman", hint: "Man of Steel soaring above Metropolis in a flowing red cape", traitVerification: "Wears a bright crimson cape with the yellow S-shield emblem" },
+      { name: "Batman", origin: "DC Comics", wikiSlug: "Batman", hint: "Dark Knight gliding over Gotham rooftops", traitVerification: "Defined by his scalloped black bat-wing cape" },
+      { name: "Darth Vader", origin: "Star Wars", wikiSlug: "Darth_Vader", hint: "Imperial enforcer striding down corridors in billowing black robes", traitVerification: "Wears a sweeping floor-length black armor cape" },
+      { name: "Count Dracula", origin: "Bram Stoker / Gothic Horror", wikiSlug: "Count_Dracula", hint: "Transylvanian vampire lord of the night", traitVerification: "Iconic high-collared black cloak lined in crimson" },
+      { name: "Doctor Strange", origin: "Marvel", wikiSlug: "Doctor_Strange", hint: "Sorcerer Supreme accompanied by a sentient crimson garment", traitVerification: "Wears the enchanted red Cloak of Levitation" },
+      { name: "Neo", origin: "The Matrix", wikiSlug: "Neo_(The_Matrix)", hint: "The One dodging bullets in slow motion", traitVerification: "Iconic floor-length black trench coat and sunglasses" },
+      { name: "Severus Snape", origin: "Harry Potter", wikiSlug: "Severus_Snape", hint: "Hogwarts Potions Master striding down dungeon corridors", traitVerification: "Billowing black teaching cloak defines his silhouette" },
+      { name: "Thor", origin: "Marvel", wikiSlug: "Thor_(Marvel_Comics)", hint: "Asgardian God of Thunder wielding Mjolnir", traitVerification: "Wears a heroic flowing crimson battle cape" },
+      { name: "Little Red Riding Hood", origin: "Fairy Tale Folklore", wikiSlug: "Little_Red_Riding_Hood", hint: "Forest traveler visiting her grandmother", traitVerification: "Named after her iconic red hooded cloak" },
+      { name: "Sherlock Holmes", origin: "Arthur Conan Doyle", wikiSlug: "Sherlock_Holmes", hint: "London detective striding through Baker Street fog", traitVerification: "Famous for his caped Inverness coat silhouette" },
+      { name: "Lando Calrissian", origin: "Star Wars", wikiSlug: "Lando_Calrissian", hint: "Smooth-talking Cloud City administrator and gambler", traitVerification: "Maintains a whole closet of signature flowing capes" },
+      { name: "Gandalf", origin: "The Lord of the Rings", wikiSlug: "Gandalf", hint: "Wandering wizard of Middle-earth", traitVerification: "Wears a long travelling cloak of grey or white" }
+    ]
+  },
+  {
+    id: "canonical-romance",
+    commonalityIds: [13],
+    keywords: ["spouse or a canonical romantic partner"],
+    trait: "Both characters have a spouse or a canonical romantic partner.",
+    name: "All characters have a spouse or canonical romantic partner",
+    characters: [
+      { name: "Shrek", origin: "DreamWorks", wikiSlug: "Shrek_(character)", hint: "Swamp ogre who rescued a princess from a dragon", traitVerification: "Happily married to Princess Fiona" },
+      { name: "Homer Simpson", origin: "The Simpsons", wikiSlug: "Homer_Simpson", hint: "Springfield patriarch loving donuts and Duff beer", traitVerification: "Married to Marge Simpson for decades" },
+      { name: "Gomez Addams", origin: "The Addams Family", wikiSlug: "Gomez_Addams", hint: "Macabre gentleman passionately devoted to his wife", traitVerification: "Madly in love with his wife Morticia Addams" },
+      { name: "Han Solo", origin: "Star Wars", wikiSlug: "Han_Solo", hint: 'Smuggler captain who answered "I know"', traitVerification: "Romantic partner and husband to Princess Leia Organa" },
+      { name: "Mickey Mouse", origin: "Disney", wikiSlug: "Mickey_Mouse", hint: "Cheerful cartoon mouse in red shorts", traitVerification: "Lifelong romantic partner of Minnie Mouse" },
+      { name: "WALL-E", origin: "Pixar", wikiSlug: "WALL-E_(character)", hint: "Lonely waste-compacting robot collecting human trinkets", traitVerification: "Devoted romantic partner to the sleek probe robot EVE" },
+      { name: "Bob Parr (Mr. Incredible)", origin: "The Incredibles", wikiSlug: "Mr._Incredible", hint: "Super-strong suburban superhero", traitVerification: "Married to Helen Parr (Elastigirl)" },
+      { name: "Aragorn", origin: "The Lord of the Rings", wikiSlug: "Aragorn", hint: "King of Gondor who wed an Elven maiden", traitVerification: "Canonical romantic partner and husband of Arwen Evenstar" },
+      { name: "Kermit the Frog", origin: "The Muppets", wikiSlug: "Kermit_the_Frog", hint: "Banjo-strumming frog running a variety show", traitVerification: "Longtime canonical romantic partner of Miss Piggy" },
+      { name: "Popeye the Sailor", origin: "E. C. Segar", wikiSlug: "Popeye", hint: "Spinach-eating sailor fighting Bluto", traitVerification: "Sweetheart and canonical partner of Olive Oyl" },
+      { name: "Spider-Man (Peter Parker)", origin: "Marvel", wikiSlug: "Spider-Man", hint: "Web-slinging photographer from Queens", traitVerification: "Iconic romance and marriage with Mary Jane Watson" },
+      { name: "Morticia Addams", origin: "The Addams Family", wikiSlug: "Morticia_Addams", hint: "Gothic matriarch who cuts buds off roses", traitVerification: "Devoted wife of Gomez Addams" }
+    ]
+  },
+  {
+    id: "avenging-family",
+    commonalityIds: [15],
+    keywords: ["avenging a lost family member"],
+    trait: "Both characters are motivated by avenging a lost family member.",
+    name: "All characters are motivated by avenging a lost family member",
+    characters: [
+      { name: "Inigo Montoya", origin: "The Princess Bride", wikiSlug: "Inigo_Montoya", hint: "Master fencer hunting the six-fingered man", traitVerification: "Devoted his life to avenging the murder of his father Domingo" },
+      { name: "Batman (Bruce Wayne)", origin: "DC Comics", wikiSlug: "Batman", hint: "Billionaire vigilante haunted by Crime Alley", traitVerification: "Swore a lifelong crusade after his parents were murdered before him" },
+      { name: "Maximus Decimus Meridius", origin: "Gladiator", wikiSlug: "Maximus_Decimus_Meridius", hint: "Roman general turned arena champion", traitVerification: "Driven to avenge the slaughter of his wife and son by Commodus" },
+      { name: "Simba", origin: "The Lion King", wikiSlug: "Simba", hint: "Lion prince returning to reclaim Pride Rock", traitVerification: "Confronts Scar to avenge the murder of his father Mufasa" },
+      { name: "Arya Stark", origin: "Game of Thrones", wikiSlug: "Arya_Stark", hint: "Young Stark reciting a nightly list of names", traitVerification: "Trains as an assassin to avenge the deaths of her father and family" },
+      { name: "Sasuke Uchiha", origin: "Naruto", wikiSlug: "Sasuke_Uchiha", hint: "Sharingan prodigy obsessed with confronting his older brother", traitVerification: "Entire early arc is driven by avenging his slaughtered clan and parents" },
+      { name: "Black Panther (T'Challa)", origin: "Marvel", wikiSlug: "Black_Panther_(character)", hint: "Wakandan king tracking down a bomber in Civil War", traitVerification: "Hunts the assassin responsible for the death of his father King T'Chaka" },
+      { name: "Kratos", origin: "God of War", wikiSlug: "Kratos_(God_of_War)", hint: "Ghost of Sparta wielding the Blades of Chaos", traitVerification: "Waged war against Olympus to avenge his slain wife and daughter" },
+      { name: "Harry Potter", origin: "Harry Potter", wikiSlug: "Harry_Potter_(character)", hint: "Boy wizard destined to face the Dark Lord", traitVerification: "Confronts Lord Voldemort who murdered his parents James and Lily" },
+      { name: "Beatrix Kiddo (The Bride)", origin: "Kill Bill", wikiSlug: "Beatrix_Kiddo", hint: "Yellow-jumpsuit swordswoman crossing names off a list", traitVerification: "Hunts the Deadly Viper Assassination Squad to avenge her unborn child" },
+      { name: "Magneto", origin: "Marvel / X-Men", wikiSlug: "Magneto_(Marvel_Comics)", hint: "Master of magnetism shaped by wartime tragedy", traitVerification: "Motivated by avenging his murdered mother and lost family" },
+      { name: "John Wick", origin: "John Wick", wikiSlug: "John_Wick", hint: "Retired hitman returning to the underworld", traitVerification: "Goes on a relentless crusade over the last gift left by his late wife" }
+    ]
+  },
+  {
+    id: "iconic-vehicles",
+    commonalityIds: [28],
+    keywords: ["iconic, modified vehicle, mount, or starship"],
+    trait: "Both characters travel in an iconic, modified vehicle, mount, or starship.",
+    name: "All characters travel in an iconic vehicle, mount, or starship",
+    characters: [
+      { name: "Han Solo", origin: "Star Wars", wikiSlug: "Han_Solo", hint: "Smuggler boasting of the Kessel Run in twelve parsecs", traitVerification: "Pilots the heavily modified freighter Millennium Falcon" },
+      { name: "Batman", origin: "DC Comics", wikiSlug: "Batman", hint: "Gotham vigilante speeding out of a hidden cave", traitVerification: "Drives the heavily armed, jet-powered Batmobile" },
+      { name: "Doc Brown", origin: "Back to the Future", wikiSlug: "Doc_Brown", hint: "Scientist needing 88 miles per hour and 1.21 gigawatts", traitVerification: "Built a time machine out of a stainless-steel DeLorean DMC-12" },
+      { name: "The Doctor", origin: "Doctor Who", wikiSlug: "The_Doctor_(Doctor_Who)", hint: "Time Lord traveling in something bigger on the inside", traitVerification: "Pilots the blue police-box timeship known as the TARDIS" },
+      { name: "James Bond", origin: "007 / Ian Fleming", wikiSlug: "James_Bond", hint: "MI6 secret agent equipped by Q Branch", traitVerification: "Drives the gadget-laden silver Aston Martin DB5" },
+      { name: "Captain Jack Sparrow", origin: "Pirates of the Caribbean", wikiSlug: "Jack_Sparrow", hint: "Pirate obsessed with regaining command of his ship", traitVerification: "Captains the fastest black-sailed ship in the Caribbean, the Black Pearl" },
+      { name: "Captain James T. Kirk", origin: "Star Trek", wikiSlug: "James_T._Kirk", hint: "Starfleet commander exploring strange new worlds", traitVerification: "Commands the iconic starship USS Enterprise" },
+      { name: "Dominic Toretto", origin: "Fast & Furious", wikiSlug: "Dominic_Toretto", hint: "Street racer living life a quarter mile at a time", traitVerification: "Famous for driving his supercharged black 1970 Dodge Charger" },
+      { name: "Shaggy Rogers", origin: "Scooby-Doo", wikiSlug: "Shaggy_Rogers", hint: "Mystery-solving teen traveling with four friends", traitVerification: "Travels everywhere in the painted green-and-blue Mystery Machine van" },
+      { name: "Mario", origin: "Nintendo / Mario Kart", wikiSlug: "Mario", hint: "Mushroom Kingdom racer dodging blue shells", traitVerification: "Races across rainbow tracks in his signature red Kart" },
+      { name: "Luke Skywalker", origin: "Star Wars", wikiSlug: "Luke_Skywalker", hint: "Rebel pilot who destroyed the first Death Star", traitVerification: "Flew his iconic Red Five T-65 X-Wing starfighter" },
+      { name: "Ghost Rider", origin: "Marvel", wikiSlug: "Ghost_Rider", hint: "Flaming-skulled Spirit of Vengeance", traitVerification: "Rides the supernatural Hell Cycle leaving trails of fire" }
+    ]
+  },
+  {
+    id: "morally-grey-antiheroes",
+    commonalityIds: [35],
+    keywords: ["morally grey antiheroes"],
+    trait: "Both characters are morally grey antiheroes.",
+    name: "All characters are morally grey antiheroes",
+    characters: [
+      { name: "Deadpool (Wade Wilson)", origin: "Marvel", wikiSlug: "Deadpool", hint: "Wisecracking mercenary taking paid contracts", traitVerification: "Violent mercenary who oscillates between selfish jobs and heroism" },
+      { name: "Han Solo", origin: "Star Wars", wikiSlug: "Han_Solo", hint: "Corellian smuggler who shot first in Mos Eisley", traitVerification: "Cynical smuggler-for-hire who reluctantly fights for the Rebellion" },
+      { name: "Wolverine (Logan)", origin: "Marvel / X-Men", wikiSlug: "Wolverine_(character)", hint: "Adamantium-clawed loner with a berserker rage", traitVerification: "Brooding, lethal mutant willing to cross lines other heroes will not" },
+      { name: "Captain Jack Sparrow", origin: "Pirates of the Caribbean", wikiSlug: "Jack_Sparrow", hint: "Double-crossing pirate guided by a strange compass", traitVerification: "Self-serving trickster pirate who switches alliances constantly" },
+      { name: "Venom (Eddie Brock)", origin: "Marvel", wikiSlug: "Venom_(character)", hint: "Symbiote-bonded Lethal Protector of San Francisco", traitVerification: "Brutal vigilante who eats villains while protecting innocents" },
+      { name: "Severus Snape", origin: "Harry Potter", wikiSlug: "Severus_Snape", hint: "Bitter double agent working between Dumbledore and Voldemort", traitVerification: "Cruel yet secretly brave spy operating deep in moral shadows" },
+      { name: "Catwoman (Selina Kyle)", origin: "DC Comics", wikiSlug: "Catwoman", hint: "Gotham jewel thief walking the line between crook and ally", traitVerification: "Master burglar who steals from the rich yet often helps Batman" },
+      { name: "Geralt of Rivia", origin: "The Witcher", wikiSlug: "Geralt_of_Rivia", hint: "Monster hunter claiming neutrality for coin", traitVerification: "Pragmatic witcher navigating lesser evils in a brutal world" },
+      { name: "Loki", origin: "Marvel", wikiSlug: "Loki_(Marvel_Cinematic_Universe)", hint: "God of Mischief flipping between villainy and sacrifice", traitVerification: "Scheming trickster who constantly shifts between foe and ally" },
+      { name: "The Punisher (Frank Castle)", origin: "Marvel", wikiSlug: "Punisher", hint: "Skull-vested vigilante waging a one-man war on crime", traitVerification: "Ruthless antihero dispensing lethal justice outside the law" },
+      { name: "Tony Soprano", origin: "The Sopranos", wikiSlug: "Tony_Soprano", hint: "New Jersey mob boss attending therapy sessions", traitVerification: "Iconic television antihero balancing family life and organized crime" },
+      { name: "Walter White", origin: "Breaking Bad", wikiSlug: "Walter_White_(Breaking_Bad)", hint: "Chemistry teacher descending into a criminal empire", traitVerification: "Complex antihero rationalizing criminal acts to provide for his family" }
+    ]
+  },
+  {
+    id: "redeemed-villains",
+    commonalityIds: [36],
+    keywords: ["originally introduced as villains before undergoing redemption"],
+    trait: "Both characters were originally introduced as villains before undergoing redemption.",
+    name: "All characters started as villains before undergoing redemption",
+    characters: [
+      { name: "Prince Zuko", origin: "Avatar: The Last Airbender", wikiSlug: "Zuko", hint: "Fire Nation prince hunting the Avatar across the globe", traitVerification: "Began as the relentless antagonist before becoming Aang's firebending teacher" },
+      { name: "Darth Vader", origin: "Star Wars", wikiSlug: "Darth_Vader", hint: "Galactic Empire enforcer who turned against the Emperor", traitVerification: "Introduced as the ultimate villain before saving Luke and redeeming himself" },
+      { name: "Vegeta", origin: "Dragon Ball", wikiSlug: "Vegeta", hint: "Saiyan prince who arrived on Earth to conquer it", traitVerification: "Started as a ruthless planetary invader before becoming Earth's defender" },
+      { name: "Megamind", origin: "DreamWorks", wikiSlug: "Megamind", hint: "Blue-skinned arch-nemesis of Metro Man", traitVerification: "Began as Metro City's supervillain before becoming its true protector" },
+      { name: "Gru", origin: "Despicable Me", wikiSlug: "Gru", hint: "Mastermind who plotted to steal the Moon", traitVerification: "Started as a supervillain before adopting three girls and turning heroic" },
+      { name: "Loki", origin: "Marvel", wikiSlug: "Loki_(Marvel_Cinematic_Universe)", hint: "Asgardian trickster who led the invasion of New York", traitVerification: "Evolved from Avengers antagonist into a selfless savior of the multiverse" },
+      { name: "Piccolo", origin: "Dragon Ball", wikiSlug: "Piccolo_(Dragon_Ball)", hint: "Demon King's reincarnation turned devoted mentor to Gohan", traitVerification: "Introduced as Goku's mortal enemy before sacrificing himself to save Gohan" },
+      { name: "Nebula", origin: "Marvel / Guardians of the Galaxy", wikiSlug: "Nebula_(character)", hint: "Cybernetic daughter of Thanos seeking her sister's defeat", traitVerification: "Started as a hostile assassin before joining the Guardians and Avengers" },
+      { name: "Winter Soldier (Bucky Barnes)", origin: "Marvel", wikiSlug: "Bucky_Barnes", hint: "Brainwashed Hydra assassin fighting Captain America", traitVerification: "Introduced as a deadly antagonist before reclaiming his heroism" },
+      { name: "Catwoman (Selina Kyle)", origin: "DC Comics", wikiSlug: "Catwoman", hint: "Gotham cat burglar turned protector of the East End", traitVerification: "Debuted as a Batman villain before becoming his recurring ally" },
+      { name: "Severus Snape", origin: "Harry Potter", wikiSlug: "Severus_Snape", hint: "Former Death Eater secretly protecting Lily's son", traitVerification: "Left Voldemort's dark ranks to risk everything as a double agent" },
+      { name: "The Terminator (T-800)", origin: "The Terminator", wikiSlug: "The_Terminator_(character)", hint: "Cybernetic killer reprogrammed to protect John Connor", traitVerification: "Iconic horror villain of the first film who became the hero of Judgment Day" }
+    ]
+  },
+  {
+    id: "resurrected-characters",
+    commonalityIds: [40],
+    keywords: ["died and were resurrected"],
+    trait: "Both characters died and were resurrected through supernatural or scientific means.",
+    name: "All characters died and were resurrected",
+    characters: [
+      { name: "Jon Snow", origin: "Game of Thrones", wikiSlug: "Jon_Snow_(character)", hint: "Lord Commander betrayed by his own Night's Watch brothers", traitVerification: "Stabbed to death at Castle Black and resurrected by Melisandre" },
+      { name: "Gandalf", origin: "The Lord of the Rings", wikiSlug: "Gandalf", hint: "Wizard who fell battling the Balrog in Moria", traitVerification: "Died fighting the Balrog and was sent back as Gandalf the White" },
+      { name: "Buffy Summers", origin: "Buffy the Vampire Slayer", wikiSlug: "Buffy_Summers", hint: "Sunnydale Chosen One who saved the world a lot", traitVerification: "Died twice and was resurrected by both CPR and Willow's magic ritual" },
+      { name: "Goku", origin: "Dragon Ball", wikiSlug: "Goku", hint: "Earth-raised Saiyan hero who trains in Other World", traitVerification: "Died multiple times and was wished back to life with the Dragon Balls" },
+      { name: "Superman", origin: "DC Comics", wikiSlug: "Superman", hint: "Kryptonian champion who fell fighting Doomsday", traitVerification: "Killed by Doomsday and revived via Kryptonian regeneration technology" },
+      { name: "Spock", origin: "Star Trek", wikiSlug: "Spock", hint: "Vulcan officer who gave his life in the engine room", traitVerification: "Died saving the Enterprise and was regenerated on the Genesis Planet" },
+      { name: "Frankenstein's Monster", origin: "Mary Shelley", wikiSlug: "Frankenstein%27s_monster", hint: "Patchwork creature brought to life in a storm", traitVerification: "Assembled from dead remains and animated through galvanism" },
+      { name: "Captain Hector Barbossa", origin: "Pirates of the Caribbean", wikiSlug: "Hector_Barbossa", hint: "Apple-craving pirate captain shot by Jack Sparrow", traitVerification: "Killed on Isla de Muerta and magically resurrected by Tia Dalma" },
+      { name: "RoboCop (Alex Murphy)", origin: "RoboCop", wikiSlug: "RoboCop_(character)", hint: "Detroit police officer rebuilt in titanium armor", traitVerification: "Declared clinically dead before Omni Consumer Products revived him as a cyborg" },
+      { name: "Neo", origin: "The Matrix", wikiSlug: "Neo_(The_Matrix)", hint: "Hacker shot dead in a hallway by Agent Smith", traitVerification: "Flatlined in the real world before reviving as The One" },
+      { name: "Harry Potter", origin: "Harry Potter", wikiSlug: "Harry_Potter_(character)", hint: "Teenage wizard struck by the Killing Curse in the Forbidden Forest", traitVerification: "Struck dead by Voldemort's curse and returned from limbo to finish the battle" },
+      { name: "Jason Todd (Red Hood)", origin: "DC Comics", wikiSlug: "Jason_Todd", hint: "Second Robin beaten by the Joker in a warehouse", traitVerification: "Killed by the Joker and brought back to life via the Lazarus Pit" }
+    ]
+  },
+  {
+    id: "brand-mascots",
+    commonalityIds: [46],
+    keywords: ["commercial or food brand mascots"],
+    trait: "Both characters serve as commercial or food brand mascots.",
+    name: "All characters are commercial or food brand mascots",
+    characters: [
+      { name: "Ronald McDonald", origin: "McDonald's", wikiSlug: "Ronald_McDonald", hint: "Red-haired clown in a yellow jumpsuit and big red shoes", traitVerification: "World-famous fast food mascot of McDonald's" },
+      { name: "Tony the Tiger", origin: "Kellogg's Frosted Flakes", wikiSlug: "Tony_the_Tiger", hint: `Red-bandana tiger proclaiming "They're Gr-r-reat!"`, traitVerification: "Iconic breakfast cereal mascot for Frosted Flakes" },
+      { name: "Colonel Sanders", origin: "KFC", wikiSlug: "Colonel_Sanders", hint: "White-suited Southern gentleman with string tie and goatee", traitVerification: "Face and brand mascot of Kentucky Fried Chicken" },
+      { name: "Kool-Aid Man", origin: "Kool-Aid", wikiSlug: "Kool-Aid_Man", hint: "Giant smiling glass pitcher bursting through brick walls", traitVerification: 'Beverage brand mascot famous for shouting "Oh yeah!"' },
+      { name: "Pillsbury Doughboy", origin: "Pillsbury", wikiSlug: "Pillsbury_Doughboy", hint: "Chubby white chef figure who giggles when poked", traitVerification: "Beloved baking brand mascot Poppin' Fresh" },
+      { name: "Michelin Man (Bibendum)", origin: "Michelin", wikiSlug: "Michelin_Man", hint: "Jolly white humanoid stacked entirely out of white tires", traitVerification: "Century-old mascot of the Michelin tire company" },
+      { name: "Chester Cheetah", origin: "Cheetos", wikiSlug: "Chester_Cheetah", hint: `Cool sunglasses-wearing feline saying "It ain't easy being cheesy"`, traitVerification: "Official snack mascot for Frito-Lay Cheetos" },
+      { name: "Mr. Peanut", origin: "Planters", wikiSlug: "Mr._Peanut", hint: "Dapper legume wearing a monocle, spats, and top hat", traitVerification: "Long-running advertising mascot of Planters nuts" },
+      { name: "Toucan Sam", origin: "Kellogg's Froot Loops", wikiSlug: "Toucan_Sam", hint: 'Colorful tropical bird telling kids to "Follow your nose!"', traitVerification: "Animated bird mascot for Froot Loops cereal" },
+      { name: "GEICO Gecko", origin: "GEICO", wikiSlug: "GEICO_Gecko", hint: "Small green lizard with a charming Cockney accent", traitVerification: "Insurance brand spokesperson saving drivers 15 percent or more" },
+      { name: "Cap'n Crunch", origin: "Quaker Oats", wikiSlug: "Cap%27n_Crunch", hint: "Blue-coated naval captain sailing the S.S. Guppy", traitVerification: "Iconic breakfast cereal brand mascot" },
+      { name: "Jolly Green Giant", origin: "Green Giant", wikiSlug: "Jolly_Green_Giant", hint: 'Towering leafy titan booming "Ho, ho, ho!"', traitVerification: "Vegetable brand mascot of Green Giant" }
+    ]
+  },
+  {
+    id: "food-obsessed",
+    commonalityIds: [47],
+    keywords: ["obsessive love for a specific food or drink"],
+    trait: "Both characters have an obsessive love for a specific food or drink (e.g., ramen, chimichangas, coffee).",
+    name: "All characters have an obsessive love for a specific food or drink",
+    characters: [
+      { name: "Garfield", origin: "Jim Davis", wikiSlug: "Garfield_(character)", hint: "Lazy orange tabby who hates Mondays", traitVerification: "Famously obsessed with eating trays of lasagna" },
+      { name: "Cookie Monster", origin: "Sesame Street", wikiSlug: "Cookie_Monster", hint: 'Furry blue Muppet singing "C is for..."', traitVerification: "Devotes his entire existence to devouring chocolate chip cookies" },
+      { name: "Winnie the Pooh", origin: "A. A. Milne / Disney", wikiSlug: "Winnie-the-Pooh", hint: "Bear of very little brain wearing a red shirt", traitVerification: "Constantly getting stuck in tight spots chasing pots of honey" },
+      { name: "Homer Simpson", origin: "The Simpsons", wikiSlug: "Homer_Simpson", hint: "Springfield safety inspector drooling loudly", traitVerification: "Iconically obsessed with pink-frosted donuts and Duff beer" },
+      { name: "Popeye the Sailor", origin: "E. C. Segar", wikiSlug: "Popeye", hint: "Squinting mariner with anchor tattoos", traitVerification: "Carries cans of spinach everywhere for instant super-strength" },
+      { name: "Naruto Uzumaki", origin: "Naruto", wikiSlug: "Naruto_Uzumaki", hint: "Orange-clad Hidden Leaf ninja dreaming of becoming Hokage", traitVerification: "Obsessed with bowls of Ichiraku miso pork ramen" },
+      { name: "Paddington Bear", origin: "Michael Bond", wikiSlug: "Paddington_Bear", hint: "Polite Peruvian bear wearing a blue duffle coat", traitVerification: "Always keeps a marmalade sandwich tucked under his hat" },
+      { name: "Deadpool", origin: "Marvel", wikiSlug: "Deadpool", hint: "Crimson-suited mercenary breaking the fourth wall", traitVerification: "Famously obsessed with chimichangas and tacos" },
+      { name: "Scooby-Doo", origin: "Scooby-Doo", wikiSlug: "Scooby-Doo_(character)", hint: "Easily frightened talking Great Dane", traitVerification: "Will face any monster if bribed with Scooby Snacks" },
+      { name: "Michelangelo", origin: "Teenage Mutant Ninja Turtles", wikiSlug: "Michelangelo_(Teenage_Mutant_Ninja_Turtles)", hint: "Orange-masked party-dude ninja turtle", traitVerification: "Lives and breathes for hot slices of bizarrely topped pizza" },
+      { name: "Agent Dale Cooper", origin: "Twin Peaks", wikiSlug: "Dale_Cooper", hint: "Quirky FBI agent investigating a Pacific Northwest town", traitVerification: 'Rapturously obsessed with "damn fine" black coffee and cherry pie' },
+      { name: "Bugs Bunny", origin: "Looney Tunes", wikiSlug: "Bugs_Bunny", hint: "Clever grey hare outwitting Elmer Fudd", traitVerification: "Perpetually chomping on crisp orange carrots" }
+    ]
+  },
+  {
+    id: "mad-scientists",
+    commonalityIds: [53],
+    keywords: ["eccentric, mad scientists"],
+    trait: "Both characters are eccentric, mad scientists responsible for their own problems.",
+    name: "All characters are eccentric mad scientists",
+    characters: [
+      { name: "Rick Sanchez", origin: "Rick and Morty", wikiSlug: "Rick_Sanchez", hint: "Portal-gun-toting grandpa dragging his grandson across dimensions", traitVerification: "Chaotic genius mad scientist whose inventions constantly backfire" },
+      { name: "Victor Frankenstein", origin: "Mary Shelley", wikiSlug: "Victor_Frankenstein", hint: "Obsessive scholar stitching together a living creature", traitVerification: "The literary archetype of the hubristic mad scientist" },
+      { name: "Doc Brown", origin: "Back to the Future", wikiSlug: "Doc_Brown", hint: "Wild-haired inventor who accidentally strands Marty in 1955", traitVerification: "Eccentric scientist whose time machine creates paradoxes" },
+      { name: "Dr. Heinz Doofenshmirtz", origin: "Phineas and Ferb", wikiSlug: "Dr._Heinz_Doofenshmirtz", hint: 'Tri-State Area schemer building machines ending in "-inator"', traitVerification: "Comedic mad scientist who puts self-destruct buttons on every invention" },
+      { name: "Dr. Eggman (Robotnik)", origin: "Sonic the Hedgehog", wikiSlug: "Doctor_Eggman", hint: "Mustachioed genius with an IQ of 300 building robot armies", traitVerification: "Classic mad scientist whose mechanical schemes are perpetually thwarted" },
+      { name: "Professor Farnsworth", origin: "Futurama", wikiSlug: "Professor_Farnsworth", hint: "160-year-old owner of Planet Express inventing doomsday devices", traitVerification: "Senile mad scientist hoarding dangerous gizmos in New New York" },
+      { name: "Dexter", origin: "Dexter's Laboratory", wikiSlug: "Dexter%27s_Laboratory", hint: "Lab-coat boy genius whose sister Dee Dee pushes every button", traitVerification: "Boy mad scientist whose secret lab experiments constantly explode" },
+      { name: "Dr. Henry Jekyll", origin: "Robert Louis Stevenson", wikiSlug: "Dr._Jekyll_and_Mr._Hyde_(character)", hint: "Victorian chemist brewing a personality-splitting serum", traitVerification: "Scientist who unleashes Mr. Hyde through his own reckless experiment" },
+      { name: "Bruce Banner", origin: "Marvel", wikiSlug: "Hulk", hint: "Nuclear physicist caught in his own gamma bomb blast", traitVerification: "Brilliant scientist whose gamma experiment cursed him with the Hulk" },
+      { name: "Doctor Octopus (Otto Octavius)", origin: "Marvel / Spider-Man", wikiSlug: "Doctor_Octopus", hint: "Physicist fused to four mechanical tentacles", traitVerification: "Eccentric scientist transformed by his own lab accident" },
+      { name: "Jimmy Neutron", origin: "The Adventures of Jimmy Neutron", wikiSlug: "Jimmy_Neutron", hint: 'Swirl-haired boy genius having "brain blasts"', traitVerification: "Young mad scientist whose gadgets routinely threaten Retroville" },
+      { name: "Dr. Neo Cortex", origin: "Crash Bandicoot", wikiSlug: "Doctor_Neo_Cortex", hint: 'Big-headed villain with a giant "N" tattooed on his forehead', traitVerification: "Mad scientist who accidentally created his own nemesis Crash Bandicoot" }
+    ]
+  },
+  {
+    id: "white-gloves",
+    commonalityIds: [57],
+    keywords: ["white cartoon or butler-style gloves"],
+    trait: "Both characters wear white cartoon or butler-style gloves.",
+    name: "All characters wear white cartoon or butler-style gloves",
+    characters: [
+      { name: "Mickey Mouse", origin: "Disney", wikiSlug: "Mickey_Mouse", hint: "World-famous mouse who debuted in Steamboat Willie", traitVerification: "Pioneered the classic four-fingered white cartoon gloves" },
+      { name: "Mario", origin: "Nintendo", wikiSlug: "Mario", hint: "Jumping plumber in blue overalls and a red cap", traitVerification: "Always wears chunky white gloves on every adventure" },
+      { name: "Sonic the Hedgehog", origin: "Sega", wikiSlug: "Sonic_the_Hedgehog_(character)", hint: "Supersonic blue hedgehog in red sneakers", traitVerification: "Wears white cuffed cartoon gloves in every game" },
+      { name: "Bugs Bunny", origin: "Looney Tunes", wikiSlug: "Bugs_Bunny", hint: "Carrot-munching rabbit popping out of a rabbit hole", traitVerification: "Wears classic white cartoon gloves" },
+      { name: "Goofy", origin: "Disney", wikiSlug: "Goofy", hint: 'Clumsy tall dog saying "Gawrsh!"', traitVerification: "Always wears oversized white cartoon gloves" },
+      { name: "Luigi", origin: "Nintendo", wikiSlug: "Luigi", hint: "Green-capped ghost-hunting younger brother", traitVerification: "Wears white gloves matching his brother Mario" },
+      { name: "Minnie Mouse", origin: "Disney", wikiSlug: "Minnie_Mouse", hint: "Polka-dot bow-wearing Disney icon", traitVerification: "Always wears crisp white cartoon gloves" },
+      { name: "Alfred Pennyworth", origin: "DC Comics / Batman", wikiSlug: "Alfred_Pennyworth", hint: "Loyal British butler managing Wayne Manor and the Batcave", traitVerification: "Classically wears formal white butler gloves while serving" },
+      { name: "Pinocchio", origin: "Disney / Carlo Collodi", wikiSlug: "Pinocchio", hint: "Wooden puppet whose nose grows when he lies", traitVerification: "Wears white cartoon gloves in Disney's classic design" },
+      { name: "Roger Rabbit", origin: "Who Framed Roger Rabbit", wikiSlug: "Roger_Rabbit", hint: "Zany Toontown star married to Jessica Rabbit", traitVerification: "Wears bright white cartoon gloves and red overalls" },
+      { name: "Cuphead", origin: "Cuphead", wikiSlug: "Cuphead", hint: "1930s rubber-hose hero with a straw sticking out of his head", traitVerification: "Wears classic white rubber-hose cartoon gloves" },
+      { name: "Tuxedo Mask", origin: "Sailor Moon", wikiSlug: "Tuxedo_Mask", hint: "Rose-throwing masked gentleman in formal evening wear", traitVerification: "Wears formal white evening gloves with his tuxedo and cape" }
+    ]
+  },
+  {
+    id: "purple-pink-design",
+    commonalityIds: [60],
+    keywords: ["predominantly purple or pink"],
+    trait: "Both characters are predominantly purple or pink in character design or wardrobe.",
+    name: "All characters are predominantly purple or pink",
+    characters: [
+      { name: "Kirby", origin: "Nintendo", wikiSlug: "Kirby_(character)", hint: "Round puffball who inhales foes to copy their powers", traitVerification: "Bright pink spherical hero of Dream Land" },
+      { name: "Barney the Dinosaur", origin: "Barney & Friends", wikiSlug: "Barney_%26_Friends", hint: 'Friendly T-Rex singing "I love you, you love me"', traitVerification: "Iconic bright purple dinosaur with a green belly" },
+      { name: "Thanos", origin: "Marvel", wikiSlug: "Thanos", hint: "Mad Titan snapping away half of all life", traitVerification: "Towering purple-skinned alien warlord" },
+      { name: "Pink Panther", origin: "The Pink Panther", wikiSlug: "Pink_Panther_(character)", hint: "Smooth, silent feline accompanied by a jazzy saxophone theme", traitVerification: "Entirely pink animated panther" },
+      { name: "Patrick Star", origin: "SpongeBob SquarePants", wikiSlug: "Patrick_Star", hint: "Dim-witted sea star living under a rock in Bikini Bottom", traitVerification: "Bright pink starfish wearing green-and-purple shorts" },
+      { name: "Grimace", origin: "McDonaldland", wikiSlug: "McDonaldland", hint: "Lovable round milkshake-loving McDonald's mascot", traitVerification: "Large fuzzy purple teardrop-shaped character" },
+      { name: "Princess Peach", origin: "Nintendo / Super Mario", wikiSlug: "Princess_Peach", hint: "Ruler of the Mushroom Kingdom often rescued from Bowser", traitVerification: "Always wears her signature frilly pink royal gown" },
+      { name: "Jigglypuff", origin: "Pokemon", wikiSlug: "Jigglypuff", hint: "Balloon Pokemon that sings crowds to sleep and draws on their faces", traitVerification: "Round pastel-pink singing Pokemon" },
+      { name: "Peppa Pig", origin: "Peppa Pig", wikiSlug: "Peppa_Pig", hint: "Cheeky British piglet who loves jumping in muddy puddles", traitVerification: "Bright pink cartoon piglet" },
+      { name: "Spyro the Dragon", origin: "Spyro", wikiSlug: "Spyro_(character)", hint: "Fiery young dragon gliding across Artisan realms", traitVerification: "Distinctive vibrant purple scales with golden horns" },
+      { name: "Majin Buu", origin: "Dragon Ball", wikiSlug: "Majin_Buu", hint: "Bubblegum-colored magical destroyer who loves candy", traitVerification: "Bright pink genie-like alien creature" },
+      { name: "Waluigi", origin: "Nintendo / Super Mario", wikiSlug: "Waluigi", hint: 'Lanky, mustachioed rival shouting "Wah!"', traitVerification: "Dressed head-to-toe in purple shirt, purple cap, and dark overalls" }
+    ]
+  },
+  {
+    id: "prehistoric-beings",
+    commonalityIds: [61],
+    keywords: ["prehistoric beings"],
+    trait: "Both characters are prehistoric beings (dinosaurs, cavemen, or ancient fossils).",
+    name: "All characters are prehistoric beings (dinosaurs or cavemen)",
+    characters: [
+      { name: "Fred Flintstone", origin: "The Flintstones", wikiSlug: "Fred_Flintstone", hint: 'Bedrock quarry worker shouting "Yabba Dabba Doo!"', traitVerification: "Stone Age caveman driving a foot-powered car" },
+      { name: "Barney Rubble", origin: "The Flintstones", wikiSlug: "Barney_Rubble", hint: "Fred Flintstone's loyal giggling next-door neighbor", traitVerification: "Prehistoric Bedrock caveman in a brown tunic" },
+      { name: "Yoshi", origin: "Nintendo / Super Mario", wikiSlug: "Yoshi", hint: "Green flutter-jumping steed with a long sticky tongue", traitVerification: "Prehistoric dinosaur companion of Mario" },
+      { name: "Rex", origin: "Toy Story", wikiSlug: "Toy_Story", hint: "Anxious green plastic dinosaur afraid of not being scary enough", traitVerification: "Tyrannosaurus rex dinosaur character in Andy's room" },
+      { name: "Barney the Dinosaur", origin: "Barney & Friends", wikiSlug: "Barney_%26_Friends", hint: "Singing purple T-Rex beloved by preschoolers", traitVerification: "Anthropomorphic Tyrannosaurus rex dinosaur" },
+      { name: "Littlefoot", origin: "The Land Before Time", wikiSlug: "The_Land_Before_Time", hint: "Young longneck journeying to the Great Valley", traitVerification: "Prehistoric Apatosaurus dinosaur searching for his herd" },
+      { name: "Godzilla", origin: "Toho", wikiSlug: "Godzilla", hint: "Radioactive kaiju stomping through Tokyo", traitVerification: "Prehistoric sea-dwelling reptile awakened by nuclear testing" },
+      { name: "Manny", origin: "Ice Age", wikiSlug: "Ice_Age_(2002_film)", hint: "Grumpy woolly mammoth protecting his unlikely herd", traitVerification: "Prehistoric Ice Age woolly mammoth" },
+      { name: "Sid the Sloth", origin: "Ice Age", wikiSlug: "Ice_Age_(2002_film)", hint: "Fast-talking prehistoric ground sloth", traitVerification: "Prehistoric Pleistocene megatherium ground sloth" },
+      { name: "Blue", origin: "Jurassic World", wikiSlug: "Jurassic_World", hint: "Intelligent pack-leading velociraptor trained by Owen Grady", traitVerification: "Genetically recreated prehistoric velociraptor dinosaur" },
+      { name: "Captain Caveman", origin: "Hanna-Barbera", wikiSlug: "Captain_Caveman_and_the_Teen_Angels", hint: "Hairy club-wielding prehistoric superhero thawed from ice", traitVerification: "Prehistoric caveman hero from the Stone Age" },
+      { name: "Scrat", origin: "Ice Age", wikiSlug: "Scrat", hint: "Saber-toothed squirrel forever chasing one elusive acorn", traitVerification: "Prehistoric Ice Age saber-toothed squirrel" }
+    ]
+  },
+  {
+    id: "aquatic-underwater",
+    commonalityIds: [62],
+    keywords: ["aquatic or spend their entire lives underwater"],
+    trait: "Both characters are aquatic or spend their entire lives underwater.",
+    name: "All characters are aquatic or live underwater",
+    characters: [
+      { name: "SpongeBob SquarePants", origin: "Nickelodeon", wikiSlug: "SpongeBob_SquarePants_(character)", hint: "Optimistic sea sponge living in a pineapple under the sea", traitVerification: "Lives permanently on the ocean floor in Bikini Bottom" },
+      { name: "Ariel", origin: "The Little Mermaid / Disney", wikiSlug: "Ariel_(The_Little_Mermaid)", hint: "Red-haired mermaid collecting human dinglehoppers", traitVerification: "Mermaid princess born and raised in the underwater kingdom of Atlantica" },
+      { name: "Nemo", origin: "Finding Nemo / Pixar", wikiSlug: "Finding_Nemo", hint: "Young clownfish with one smaller lucky fin", traitVerification: "Aquatic reef clownfish living in the ocean" },
+      { name: "Dory", origin: "Finding Nemo / Pixar", wikiSlug: "Finding_Nemo", hint: "Cheerful blue tang suffering from short-term memory loss", traitVerification: "Ocean-dwelling regal blue tang fish" },
+      { name: "Aquaman (Arthur Curry)", origin: "DC Comics", wikiSlug: "Aquaman", hint: "Trident-wielding King of Atlantis communicating with sea life", traitVerification: "Amphibious Atlantean monarch who breathes underwater" },
+      { name: "Patrick Star", origin: "SpongeBob SquarePants", wikiSlug: "Patrick_Star", hint: "Pink starfish best friend sleeping beneath a rock", traitVerification: "Underwater sea star resident of Bikini Bottom" },
+      { name: "Ursula", origin: "The Little Mermaid / Disney", wikiSlug: "Ursula_(The_Little_Mermaid)", hint: "Tentacled sea witch collecting poor unfortunate souls", traitVerification: "Aquatic octopus-bodied cecaelia living in an underwater lair" },
+      { name: "Squidward Tentacles", origin: "SpongeBob SquarePants", wikiSlug: "Squidward_Tentacles", hint: "Grumpy clarinet-playing cashier living in an Easter Island head", traitVerification: "Underwater cephalopod resident of Bikini Bottom" },
+      { name: "Sebastian", origin: "The Little Mermaid / Disney", wikiSlug: "Sebastian_(The_Little_Mermaid)", hint: 'Jamaican-accented crab singing "Under the Sea"', traitVerification: "Royal court composer crab of underwater Atlantica" },
+      { name: "Flounder", origin: "The Little Mermaid / Disney", wikiSlug: "The_Little_Mermaid_(1989_film)", hint: "Nervous yellow-and-blue tropical fish best friend", traitVerification: "Aquatic reef fish living under the sea" },
+      { name: "King Triton", origin: "The Little Mermaid / Disney", wikiSlug: "The_Little_Mermaid_(1989_film)", hint: "Bearded merman monarch wielding a golden trident", traitVerification: "Aquatic ruler of the underwater realm of Atlantica" },
+      { name: "Ponyo", origin: "Studio Ghibli", wikiSlug: "Ponyo", hint: "Magical red goldfish princess who loves ham", traitVerification: "Sea-born magical goldfish daughter of the ocean" }
+    ]
+  },
+  {
+    id: "purely-evil-villains",
+    commonalityIds: [68],
+    keywords: ["purely irredeemable, cartoonishly evil main villains"],
+    trait: "Both characters are purely irredeemable, cartoonishly evil main villains.",
+    name: "All characters are purely irredeemable, iconic main villains",
+    characters: [
+      { name: "The Joker", origin: "DC Comics / Batman", wikiSlug: "Joker_(character)", hint: "Clown Prince of Crime thriving on pure chaos", traitVerification: "Irredeemable arch-nemesis of Batman reveling in anarchy" },
+      { name: "Lord Voldemort", origin: "Harry Potter", wikiSlug: "Lord_Voldemort", hint: "He-Who-Must-Not-Be-Named obsessed with dark immortality", traitVerification: "Completely remorseless dark wizard driven by pure malice" },
+      { name: "Scar", origin: "The Lion King", wikiSlug: "Scar_(The_Lion_King)", hint: 'Jealous lion whispering "Long live the king"', traitVerification: "Scheming fratricidal villain without a shred of remorse" },
+      { name: "Emperor Palpatine", origin: "Star Wars", wikiSlug: "Palpatine", hint: "Cackling Sith Lord shooting Force lightning", traitVerification: "Pure evil galactic mastermind manipulating wars for absolute power" },
+      { name: "Cruella de Vil", origin: "101 Dalmatians", wikiSlug: "Cruella_de_Vil", hint: "Black-and-white-haired fashionista hunting spotted puppies", traitVerification: "Cartoonishly villainous heiress plotting a coat made of puppies" },
+      { name: "Jafar", origin: "Aladdin / Disney", wikiSlug: "Jafar_(Aladdin)", hint: "Hypnotizing royal vizier carrying a cobra staff", traitVerification: "Power-hungry villain who tries to enslave Agrabah as an all-powerful genie" },
+      { name: "Ursula", origin: "The Little Mermaid", wikiSlug: "Ursula_(The_Little_Mermaid)", hint: "Sea witch trapping merfolk in her polyp garden", traitVerification: "Gleefully wicked schemer seeking to usurp King Triton's throne" },
+      { name: "Maleficent", origin: "Sleeping Beauty (1959)", wikiSlug: "Maleficent", hint: "Mistress of All Evil cursing a baby princess over a party snub", traitVerification: "Self-proclaimed Mistress of All Evil transforming into a dragon" },
+      { name: "Skeletor", origin: "Masters of the Universe", wikiSlug: "Skeletor", hint: "Cackling skull-faced sorcerer plotting to seize Castle Grayskull", traitVerification: "Archetypal cartoonishly evil Saturday-morning overlord" },
+      { name: "Bowser", origin: "Nintendo / Super Mario", wikiSlug: "Bowser", hint: "Fire-breathing spiked turtle king kidnapping royalty", traitVerification: "Classic cackling Koopa King arch-nemesis of Mario" },
+      { name: "Sauron", origin: "The Lord of the Rings", wikiSlug: "Sauron", hint: "Flaming Eye atop Barad-d\xFBr seeking the One Ring", traitVerification: "Pure embodiment of dark tyranny in Middle-earth" },
+      { name: "Sheldon J. Plankton", origin: "SpongeBob SquarePants", wikiSlug: "Plankton_and_Karen", hint: "Microscopic Chum Bucket owner plotting to steal a burger recipe", traitVerification: "Cartoonishly evil tiny mastermind obsessed with world domination" }
+    ]
+  },
+  {
+    id: "ghosts-spirits",
+    commonalityIds: [78],
+    keywords: ["ghosts, spirits, or undead apparitions"],
+    trait: "Both characters are ghosts, spirits, or undead apparitions.",
+    name: "All characters are ghosts, spirits, or undead apparitions",
+    characters: [
+      { name: "Casper the Friendly Ghost", origin: "Harvey Comics", wikiSlug: "Casper_the_Friendly_Ghost", hint: "Polite translucent little spirit who just wants friends", traitVerification: "Classic friendly white cartoon ghost" },
+      { name: "Beetlejuice", origin: "Beetlejuice", wikiSlug: "Beetlejuice", hint: "Striped-suit bio-exorcist summoned by saying his name three times", traitVerification: "Raunchy, chaotic undead poltergeist" },
+      { name: "Slimer", origin: "Ghostbusters", wikiSlug: "Slimer", hint: "Gluttonous green floating blob haunting the Sedgewick Hotel", traitVerification: "Focused non-terminal repeating phantasm made of ectoplasm" },
+      { name: "Danny Phantom", origin: "Nickelodeon", wikiSlug: "Danny_Phantom", hint: "Half-ghost teenager fighting spectral foes in Amity Park", traitVerification: "Transforms into a flying, intangible ghost hero" },
+      { name: "Nearly Headless Nick", origin: "Harry Potter", wikiSlug: "Nearly_Headless_Nick", hint: "Gryffindor House ghost denied entry to the Headless Hunt", traitVerification: "Resident spirit of Sir Nicholas de Mimsy-Porpington at Hogwarts" },
+      { name: "Moaning Myrtle", origin: "Harry Potter", wikiSlug: "Moaning_Myrtle", hint: "Weeping spectral student haunting a Hogwarts bathroom", traitVerification: "Ghost of a Hogwarts student killed by the Basilisk" },
+      { name: "Blinky", origin: "Pac-Man", wikiSlug: "Pac-Man", hint: "Red arcade phantom chasing a yellow dot-eater through mazes", traitVerification: "Iconic red ghost antagonist of Pac-Man" },
+      { name: "King Boo", origin: "Nintendo / Luigi's Mansion", wikiSlug: "King_Boo", hint: "Crowned white phantom terrorizing Luigi", traitVerification: "Ruler of the Boos, an undead spectral ghost king" },
+      { name: "The Flying Dutchman", origin: "SpongeBob SquarePants", wikiSlug: "SpongeBob_SquarePants", hint: "Glowing green ghostly pirate haunting Bikini Bottom", traitVerification: "Undead spectral pirate spirit sailing a ghost ship" },
+      { name: "Jacob Marley", origin: "A Christmas Carol", wikiSlug: "Jacob_Marley", hint: "Chain-rattling former business partner warning Ebenezer Scrooge", traitVerification: "Classic literary ghost haunting Scrooge on Christmas Eve" },
+      { name: "Brook", origin: "One Piece", wikiSlug: "Brook_(One_Piece)", hint: "Afro-wearing skeleton musician of the Straw Hat Pirates", traitVerification: "Undead skeleton whose soul returned to his body via the Revive-Revive Fruit" },
+      { name: "Sam Wheat", origin: "Ghost (1990)", wikiSlug: "Ghost_(1990_film)", hint: "Murdered banker reaching out to Molly through a psychic", traitVerification: "Spends most of the film as a spirit wandering New York" }
+    ]
+  },
+  {
+    id: "emotional-androids",
+    commonalityIds: [84],
+    keywords: ["androids or gynoids who developed genuine human emotions"],
+    trait: "Both characters are androids or gynoids who developed genuine human emotions.",
+    name: "All characters are robots or androids with genuine human emotions",
+    characters: [
+      { name: "WALL-E", origin: "Pixar", wikiSlug: "WALL-E_(character)", hint: "Trash-compacting robot who falls in love and watches Hello, Dolly!", traitVerification: "Developed curiosity, loneliness, and deep romantic love over 700 years" },
+      { name: "Lieutenant Commander Data", origin: "Star Trek: The Next Generation", wikiSlug: "Data_(Star_Trek)", hint: "Pale-skinned Enterprise officer striving to become human", traitVerification: "Sentient android who explores friendship, humor, and an emotion chip" },
+      { name: "Baymax", origin: "Big Hero 6 / Disney", wikiSlug: "Baymax", hint: 'Inflatable white healthcare companion saying "Ba-la-la-la"', traitVerification: "Caring robot whose empathy and devotion to Hiro transcend programming" },
+      { name: "The Iron Giant", origin: "The Iron Giant", wikiSlug: "The_Iron_Giant", hint: '50-foot metal alien choosing to be "Superman"', traitVerification: "Weaponized giant robot who learns compassion, grief, and self-sacrifice" },
+      { name: "Vision", origin: "Marvel", wikiSlug: "Vision_(Marvel_Comics)", hint: "Synthezoid Avenger who falls in love with Wanda Maximoff", traitVerification: "Artificial synthezoid experiencing genuine love, sorrow, and humanity" },
+      { name: "R2-D2", origin: "Star Wars", wikiSlug: "R2-D2", hint: "Feisty blue-and-white astromech droid full of sass and courage", traitVerification: "Expresses fierce loyalty, mischief, fear, and affection across the saga" },
+      { name: "C-3PO", origin: "Star Wars", wikiSlug: "C-3PO", hint: "Golden protocol droid fluent in over six million forms of communication", traitVerification: "Perpetually anxious, fussy, and deeply loyal to his friends" },
+      { name: "Bender", origin: "Futurama", wikiSlug: "Bender_(Futurama)", hint: "Cigar-smoking bending unit with a shiny metal posterior", traitVerification: "Feels pride, jealousy, ego, and genuine affection for Fry" },
+      { name: "EVE", origin: "WALL-E / Pixar", wikiSlug: "WALL-E", hint: "Sleek white floating probe searching Earth for plant life", traitVerification: "Evolves from directive-focused robot to passionately loving WALL-E" },
+      { name: "Astro Boy", origin: "Osamu Tezuka", wikiSlug: "Astro_Boy", hint: "Jet-booted boy robot built to replace a scientist's lost son", traitVerification: "Android boy possessing a full range of human compassion and feelings" },
+      { name: "Rosie the Robot", origin: "The Jetsons", wikiSlug: "The_Jetsons", hint: "Frilly-aproned robotic maid rolling around Orbit City", traitVerification: "Warm, fiercely protective, and emotionally loving member of the Jetson family" },
+      { name: "Optimus Prime", origin: "Transformers", wikiSlug: "Optimus_Prime", hint: 'Noble Autobot leader declaring "Freedom is the right of all sentient beings"', traitVerification: "Sentient mechanical being driven by deep empathy, honor, and grief" }
+    ]
+  },
+  {
+    id: "vampires",
+    commonalityIds: [89],
+    keywords: ["vampires, dhampirs, or blood-drinking"],
+    trait: "Both characters are vampires, dhampirs, or blood-drinking supernatural entities.",
+    name: "All characters are vampires or blood-drinking supernatural entities",
+    characters: [
+      { name: "Count Dracula", origin: "Bram Stoker", wikiSlug: "Count_Dracula", hint: "Transylvanian aristocrat sleeping in a coffin", traitVerification: "The quintessential immortal blood-drinking vampire" },
+      { name: "Edward Cullen", origin: "Twilight", wikiSlug: "Edward_Cullen", hint: "Mind-reading Forks high schooler who sparkles in sunlight", traitVerification: 'Century-old "vegetarian" vampire surviving on animal blood' },
+      { name: "Blade", origin: "Marvel", wikiSlug: "Blade_(character)", hint: "Sunglasses-wearing Daywalker hunting the undead with a katana", traitVerification: "Half-human, half-vampire dhampir with vampiric strength and thirst" },
+      { name: "Count von Count", origin: "Sesame Street", wikiSlug: "Count_von_Count", hint: 'Purple cape-wearing Muppet obsessed with numbers: "Ah! Ah! Ah!"', traitVerification: "Friendly vampire Muppet parodying Bela Lugosi's Dracula" },
+      { name: "Spike", origin: "Buffy the Vampire Slayer", wikiSlug: "Spike_(Buffy_the_Vampire_Slayer)", hint: "Bleach-blonde British punk rock vampire in a leather duster", traitVerification: "Centuries-old vampire who later fights to win back his soul" },
+      { name: "Marceline the Vampire Queen", origin: "Adventure Time", wikiSlug: "Marceline_the_Vampire_Queen", hint: "Bass-axe-playing rockstar who drains the color red", traitVerification: "Thousand-year-old Vampire Queen of the Land of Ooo" },
+      { name: "Lestat de Lioncourt", origin: "Interview with the Vampire", wikiSlug: "Lestat_de_Lioncourt", hint: "Flamboyant French immortal known as the Brat Prince", traitVerification: "Charismatic blood-drinking vampire of Anne Rice's Chronicles" },
+      { name: "Count Orlok (Nosferatu)", origin: "Nosferatu (1922)", wikiSlug: "Count_Orlok", hint: "Gaunt, bald, rat-fanged shadow creeping up the stairs", traitVerification: "Iconic silent-film vampire predator" },
+      { name: "Alucard", origin: "Castlevania", wikiSlug: "Alucard_(Castlevania)", hint: "Son of Dracula whose name is his father's spelled backward", traitVerification: "Powerful dhampir born of Dracula and a human mother" },
+      { name: "Nandor the Relentless", origin: "What We Do in the Shadows", wikiSlug: "What_We_Do_in_the_Shadows_(TV_series)", hint: "Former Ottoman warrior sharing a Staten Island townhouse", traitVerification: "750-year-old vampire living with undead roommates" },
+      { name: "Mavis Dracula", origin: "Hotel Transylvania", wikiSlug: "Hotel_Transylvania", hint: "118-year-old goth daughter who transforms into a bat", traitVerification: "Vampire daughter of Count Dracula" },
+      { name: "Angel", origin: "Buffy the Vampire Slayer / Angel", wikiSlug: "Angel_(Buffy_the_Vampire_Slayer)", hint: "Brooding ensouled detective walking the nights of Los Angeles", traitVerification: "240-year-old vampire cursed with a human soul" }
+    ]
+  },
+  {
+    id: "aliens-on-earth",
+    commonalityIds: [90],
+    keywords: ["alien refugees living undercover on contemporary earth"],
+    trait: "Both characters are alien refugees living undercover on contemporary Earth.",
+    name: "All characters are aliens living on Earth",
+    characters: [
+      { name: "Superman (Clark Kent)", origin: "DC Comics", wikiSlug: "Superman", hint: "Last Son of Krypton raised on a Kansas farm", traitVerification: "Kryptonian refugee living undercover as a Daily Planet reporter" },
+      { name: "E.T. the Extra-Terrestrial", origin: "E.T. (1982)", wikiSlug: "E.T._the_Extra-Terrestrial_(character)", hint: "Glowing-fingered botanist hiding in Elliott's closet", traitVerification: "Stranded alien hiding in a California suburb trying to phone home" },
+      { name: "Stitch (Experiment 626)", origin: "Lilo & Stitch", wikiSlug: "Stitch_(Lilo_%26_Stitch)", hint: "Destructive blue fugitive posing as a strange Hawaiian dog", traitVerification: "Escaped alien living undercover as Lilo's pet dog in Hawaii" },
+      { name: "Roger Smith", origin: "American Dad!", wikiSlug: "Roger_(American_Dad!)", hint: "Sarcastic attic-dwelling alien with hundreds of wig disguises", traitVerification: "Area 51 escapee living undercover in suburban Langley Falls" },
+      { name: "ALF (Gordon Shumway)", origin: "ALF", wikiSlug: "ALF_(character)", hint: "Furry Melmacian hiding in the Tanner family garage", traitVerification: "Alien refugee from destroyed Melmac hiding in suburban Los Angeles" },
+      { name: "Mork", origin: "Mork & Mindy", wikiSlug: "Mork_%26_Mindy", hint: 'Rainbow-suspendered visitor from Ork greeting Earth with "Nanu-Nanu"', traitVerification: "Orkan alien living undercover in Boulder, Colorado" },
+      { name: "Invader Zim", origin: "Invader Zim", wikiSlug: "Invader_Zim", hint: "Loud green Irken wearing contact lenses and a bad wig", traitVerification: "Alien posing as a human elementary school student on Earth" },
+      { name: "Goku", origin: "Dragon Ball", wikiSlug: "Goku", hint: "Spiky-haired martial artist sent in a space pod as a baby", traitVerification: "Saiyan survivor raised on Earth after Planet Vegeta's destruction" },
+      { name: "Megamind", origin: "DreamWorks", wikiSlug: "Megamind", hint: "Blue-skinned alien pod-baby who landed in Metro City prison", traitVerification: "Alien refugee whose home planet was swallowed by a black hole" },
+      { name: "Martian Manhunter (J'onn J'onzz)", origin: "DC Comics", wikiSlug: "Martian_Manhunter", hint: "Choco-loving green telepath who shapeshifts into a detective", traitVerification: "Last Green Martian living undercover on Earth in human guise" },
+      { name: "Venom (Symbiote)", origin: "Marvel", wikiSlug: "Venom_(character)", hint: "Jet-black extraterrestrial organism bonded to Eddie Brock", traitVerification: "Alien symbiote hiding out on Earth with a human host" },
+      { name: "The Doctor", origin: "Doctor Who", wikiSlug: "The_Doctor_(Doctor_Who)", hint: "Eccentric Time Lord repeatedly taking up residence in Britain", traitVerification: "Gallifreyan refugee frequently blending in among humans on modern Earth" }
+    ]
+  },
+  {
+    id: "secret-identities",
+    commonalityIds: [169],
+    keywords: ["secret identity or double life"],
+    trait: "Both characters possess a secret identity or double life.",
+    name: "All characters possess a secret identity or double life",
+    characters: [
+      { name: "Spider-Man (Peter Parker)", origin: "Marvel", wikiSlug: "Spider-Man", hint: "Struggling Queens student swinging between skyscrapers by night", traitVerification: "Fiercely guards his Peter Parker identity from enemies and loved ones" },
+      { name: "Batman (Bruce Wayne)", origin: "DC Comics", wikiSlug: "Batman", hint: "Playboy billionaire philanthropist hiding a nocturnal crusade", traitVerification: "Lives a classic double life as Bruce Wayne and Gotham's Dark Knight" },
+      { name: "Superman (Clark Kent)", origin: "DC Comics", wikiSlug: "Superman", hint: "Mild-mannered journalist slipping into phone booths", traitVerification: "Uses eyeglasses and posture to conceal his superhero identity" },
+      { name: "Hannah Montana (Miley Stewart)", origin: "Disney Channel", wikiSlug: "Hannah_Montana_(character)", hint: "Blonde wig-wearing pop superstar attending regular high school", traitVerification: 'Lives "the best of both worlds" with a secret pop-star persona' },
+      { name: "Perry the Platypus", origin: "Phineas and Ferb", wikiSlug: "Perry_the_Platypus", hint: "Mindless teal house pet who puts on a brown fedora", traitVerification: "Leads a secret double life as Agent P fighting Dr. Doofenshmirtz" },
+      { name: "Zorro (Don Diego de la Vega)", origin: "Johnston McCulley", wikiSlug: "Zorro", hint: "Foppish nobleman who becomes a daring masked swordsman", traitVerification: "Pioneered the foppish-aristocrat / masked-hero secret identity trope" },
+      { name: "Sailor Moon (Usagi Tsukino)", origin: "Sailor Moon", wikiSlug: "Sailor_Moon_(character)", hint: "Clumsy middle-schooler transforming with a magic brooch", traitVerification: "Balances ordinary schoolgirl life with secretly defending Tokyo" },
+      { name: "Daredevil (Matt Murdock)", origin: "Marvel", wikiSlug: "Daredevil_(Marvel_Comics_character)", hint: "Blind defense attorney by day, costumed vigilante by night", traitVerification: "Protects Hell's Kitchen under a secret red-horned mask" },
+      { name: "The Flash (Barry Allen)", origin: "DC Comics", wikiSlug: "Flash_(Barry_Allen)", hint: "Tardy forensic chemist who is the fastest man alive", traitVerification: "Hides his identity as Central City's scarlet speedster" },
+      { name: "Walter White (Heisenberg)", origin: "Breaking Bad", wikiSlug: "Walter_White_(Breaking_Bad)", hint: "Suburban high school teacher secretly running a drug empire", traitVerification: "Leads a tense double life concealing his Heisenberg persona from his family" },
+      { name: "Danny Phantom (Danny Fenton)", origin: "Nickelodeon", wikiSlug: "Danny_Phantom", hint: "Son of ghost-hunters who secretly transforms into a ghost hero", traitVerification: "Hides his spectral alter ego from his parents and classmates" },
+      { name: "Wonder Woman (Diana Prince)", origin: "DC Comics", wikiSlug: "Wonder_Woman", hint: "Museum curator who is secretly an Amazonian warrior princess", traitVerification: "Operates under the civilian alias Diana Prince" }
+    ]
+  },
+  {
+    id: "signature-laugh",
+    commonalityIds: [131],
+    keywords: ["signature laugh that signals their entrance"],
+    trait: "Both characters have a signature laugh that signals their entrance into a scene.",
+    name: "All characters have a famous signature laugh",
+    characters: [
+      { name: "The Joker", origin: "DC Comics", wikiSlug: "Joker_(character)", hint: "Green-haired Gotham villain leaving smiling calling cards", traitVerification: "Instantly recognized by his chilling, maniacal cackle" },
+      { name: "SpongeBob SquarePants", origin: "Nickelodeon", wikiSlug: "SpongeBob_SquarePants_(character)", hint: "Bikini Bottom fry cook irritating Squidward", traitVerification: 'Iconic high-pitched dolphin-like "bahahaha!" laugh' },
+      { name: "Woody Woodpecker", origin: "Walter Lantz", wikiSlug: "Woody_Woodpecker", hint: "Red-headed mischievous cartoon bird", traitVerification: 'Famous worldwide for his rapid-fire "ha-ha-ha-HA-ha!" laugh' },
+      { name: "Santa Claus", origin: "Folklore / Pop Culture", wikiSlug: "Santa_Claus", hint: "Jolly gift-bringer descending chimneys in a red suit", traitVerification: 'Universally announced by his booming "Ho, ho, ho!" laugh' },
+      { name: "Count von Count", origin: "Sesame Street", wikiSlug: "Count_von_Count", hint: "Number-loving Muppet followed by claps of thunder", traitVerification: 'Punctuates every count with his signature "Ah! Ah! Ah!" laugh' },
+      { name: "Goofy", origin: "Disney", wikiSlug: "Goofy", hint: "Tall floppy-eared Disney cartoon dog", traitVerification: 'Unmistakable goofy "A-hyuck!" laugh' },
+      { name: "Scooby-Doo", origin: "Scooby-Doo", wikiSlug: "Scooby-Doo_(character)", hint: "Snack-loving Great Dane solving mysteries", traitVerification: 'Classic raspy "Ree-hee-hee-hee!" snicker' },
+      { name: "Peter Griffin", origin: "Family Guy", wikiSlug: "Peter_Griffin", hint: "Quahog dad wearing white shirt and green pants", traitVerification: 'Famous nasal, staccato "Nyehehehehe!" laugh' },
+      { name: "Krusty the Clown", origin: "The Simpsons", wikiSlug: "Krusty_the_Clown", hint: "Chain-smoking Springfield TV clown", traitVerification: 'Signature gravelly "Hey-hey, kids! Huh-huh-huh!" laugh' },
+      { name: "Nelson Muntz", origin: "The Simpsons", wikiSlug: "Nelson_Muntz", hint: "Springfield Elementary bully pointing a finger", traitVerification: 'Famous two-syllable mocking "Ha-ha!" laugh' },
+      { name: "Popeye the Sailor", origin: "E. C. Segar", wikiSlug: "Popeye", hint: "Pipe-clenching sailor eating spinach", traitVerification: 'Trademark muttering "Ah-ga-ga-ga-ga!" chuckle' },
+      { name: "Jabba the Hutt", origin: "Star Wars", wikiSlug: "Jabba_the_Hutt", hint: "Slug-like Tatooine crime lord reclining on a dais", traitVerification: 'Deep, booming guttural "Ho ho ho ho!" crime-boss laugh' }
+    ]
+  },
+  {
+    id: "toys-brought-to-life",
+    commonalityIds: [121],
+    keywords: ["originally statues, toys, or wooden figures brought to life"],
+    trait: "Both characters were originally statues, toys, or wooden figures brought to life by magic.",
+    name: "All characters are toys, puppets, or figures brought to life",
+    characters: [
+      { name: "Pinocchio", origin: "Carlo Collodi / Disney", wikiSlug: "Pinocchio", hint: "Carved marionette dreaming of becoming a real boy", traitVerification: "Wooden puppet brought to life by the Blue Fairy" },
+      { name: "Sheriff Woody", origin: "Toy Story / Pixar", wikiSlug: "Sheriff_Woody", hint: "Pull-string cowboy loyal to Andy", traitVerification: "Living cloth-and-plastic cowboy doll who comes alive when humans leave" },
+      { name: "Buzz Lightyear", origin: "Toy Story / Pixar", wikiSlug: "Buzz_Lightyear", hint: "Action figure believing he is a real Space Ranger", traitVerification: "Living plastic Space Ranger toy in Andy's bedroom" },
+      { name: "Winnie the Pooh", origin: "A. A. Milne / Disney", wikiSlug: "Winnie-the-Pooh", hint: "Stuffed bear living in the Hundred Acre Wood", traitVerification: "Christopher Robin's stuffed teddy bear brought to life in stories" },
+      { name: "Chucky", origin: "Child's Play", wikiSlug: "Chucky_(character)", hint: "Red-haired Good Guy doll wielding a kitchen knife", traitVerification: "Plastic doll animated by a voodoo soul-transfer ritual" },
+      { name: "Barbie", origin: "Barbie (2023) / Mattel", wikiSlug: "Barbie", hint: "Fashion icon traveling from Barbieland to the Real World", traitVerification: "Living fashion doll brought into consciousness" },
+      { name: "Frosty the Snowman", origin: "Holiday Folklore", wikiSlug: "Frosty_the_Snowman", hint: "Jolly soul with a corncob pipe and button nose", traitVerification: "Snow figure brought to life by an old silk magic hat" },
+      { name: "Ted", origin: "Ted (2012)", wikiSlug: "Ted_(film)", hint: "Foul-mouthed Boston teddy bear who grew up with John", traitVerification: "Stuffed bear magically brought to life by a childhood wish" },
+      { name: "The Velveteen Rabbit", origin: "Margery Williams", wikiSlug: "The_Velveteen_Rabbit", hint: "Sawdust-stuffed bunny loved so much he becomes real", traitVerification: "Nursery toy magically turned real by the Nursery Magic Fairy" },
+      { name: "The Nutcracker", origin: "E. T. A. Hoffmann / Tchaikovsky", wikiSlug: "The_Nutcracker", hint: "Wooden soldier battling the Mouse King on Christmas Eve", traitVerification: "Carved wooden Christmas nutcracker magically brought to life" },
+      { name: "Jessie", origin: "Toy Story 2 / Pixar", wikiSlug: "Jessie_(Toy_Story)", hint: "Yodeling cowgirl doll with red braided yarn hair", traitVerification: "Living cowgirl doll from Woody's Roundup" },
+      { name: "Gingerbread Man (Gingy)", origin: "Shrek / Folklore", wikiSlug: "Gingerbread_Man", hint: 'Frosted cookie figure yelling "Not the gumdrop buttons!"', traitVerification: "Baked figure magically brought to life" }
+    ]
+  },
+  {
+    id: "comic-relief-sidekicks",
+    commonalityIds: [107],
+    keywords: ["comic relief sidekicks"],
+    trait: "Both characters are comic relief sidekicks who accidentally resolve the main conflict.",
+    name: "All characters are beloved comic-relief sidekicks",
+    characters: [
+      { name: "Donkey", origin: "Shrek / DreamWorks", wikiSlug: "Donkey_(Shrek)", hint: "Chattering equine who charms a fire-breathing dragon", traitVerification: "Talkative comic sidekick whose romance with Dragon saves the day" },
+      { name: "Olaf", origin: "Frozen / Disney", wikiSlug: "Olaf_(Frozen)", hint: "Summer-loving snowman who likes warm hugs", traitVerification: "Comic-relief snowman who teaches Anna what true love means" },
+      { name: "Timon", origin: "The Lion King", wikiSlug: "Timon_and_Pumbaa", hint: 'Fast-talking meerkat preaching "Hakuna Matata"', traitVerification: "Wisecracking sidekick who distracts the hyenas in hula attire" },
+      { name: "Pumbaa", origin: "The Lion King", wikiSlug: "Timon_and_Pumbaa", hint: "Big-hearted warthog who hates being called a pig", traitVerification: "Comic sidekick who charges through the hyena ranks at Pride Rock" },
+      { name: "Mushu", origin: "Mulan / Disney", wikiSlug: "Mushu", hint: "Travel-sized red dragon voiced by Eddie Murphy", traitVerification: "Comedic guardian spirit who lights the firework that defeats Shan Yu" },
+      { name: "C-3PO", origin: "Star Wars", wikiSlug: "C-3PO", hint: "Fussy golden droid constantly quoting the odds", traitVerification: "Comic-relief droid mistaken for a god by the Ewoks, winning their alliance" },
+      { name: "Kronk", origin: "The Emperor's New Groove", wikiSlug: "Kronk_(The_Emperor%27s_New_Groove)", hint: "Spinach-puff-baking henchman who talks to squirrels", traitVerification: "Goofy sidekick who accidentally helps Kuzco and turns on Yzma" },
+      { name: "Dory", origin: "Finding Nemo / Pixar", wikiSlug: "Finding_Nemo", hint: "Forgetful blue tang who can somehow read Sydney addresses", traitVerification: "Comedic companion whose optimism guides Marlin across the ocean" },
+      { name: "Mater", origin: "Cars / Pixar", wikiSlug: "Mater_(Cars)", hint: "Rusty tow truck who drives backward in Radiator Springs", traitVerification: "Goofy best friend who accidentally becomes a secret agent hero" },
+      { name: "Ron Weasley", origin: "Harry Potter", wikiSlug: "Ron_Weasley", hint: "Red-haired wizard afraid of spiders and brilliant at chess", traitVerification: "Loyal comic-relief best friend whose sacrifices win crucial battles" },
+      { name: "Patrick Star", origin: "SpongeBob SquarePants", wikiSlug: "Patrick_Star", hint: 'Pink starfish asking "Is mayonnaise an instrument?"', traitVerification: "Dim-witted comedic sidekick who stumbles into helping SpongeBob" },
+      { name: "Jar Jar Binks", origin: "Star Wars", wikiSlug: "Jar_Jar_Binks", hint: 'Clumsy Gungan from Naboo saying "Meesa"', traitVerification: "Slapstick sidekick who accidentally destroys battle droids and unites Naboo" }
+    ]
+  },
+  {
+    id: "famous-catchphrase",
+    commonalityIds: [55],
+    keywords: ["famous catchphrase"],
+    trait: "Both characters are known for a famous catchphrase they repeat before finishing a battle.",
+    name: "All characters are known for an iconic catchphrase",
+    characters: [
+      { name: "Buzz Lightyear", origin: "Toy Story", wikiSlug: "Buzz_Lightyear", hint: "Space Ranger spreading his plastic wings", traitVerification: 'Iconic catchphrase: "To infinity and beyond!"' },
+      { name: "The Terminator (T-800)", origin: "The Terminator", wikiSlug: "The_Terminator_(character)", hint: "Sunglasses-wearing cyborg at the police desk", traitVerification: `Iconic catchphrase: "I'll be back" and "Hasta la vista, baby"` },
+      { name: "Bugs Bunny", origin: "Looney Tunes", wikiSlug: "Bugs_Bunny", hint: "Clever rabbit leaning casually against a tree", traitVerification: `Iconic catchphrase: "What's up, doc?"` },
+      { name: "James Bond", origin: "007 / Ian Fleming", wikiSlug: "James_Bond", hint: "Tuxedo-wearing British spy ordering a martini", traitVerification: 'Iconic catchphrase: "Bond, James Bond" and "Shaken, not stirred"' },
+      { name: "Mario", origin: "Nintendo", wikiSlug: "Mario", hint: "Overalls-wearing hero of the Mushroom Kingdom", traitVerification: `Iconic catchphrase: "It's-a me, Mario!" and "Wahoo!"` },
+      { name: "Goku", origin: "Dragon Ball", wikiSlug: "Goku", hint: "Spiky-haired Saiyan charging a blue energy blast", traitVerification: 'Iconic battle cry: "Kamehameha!"' },
+      { name: "Captain America", origin: "Marvel", wikiSlug: "Captain_America", hint: "Shield-bearing leader rallying Earth's Mightiest Heroes", traitVerification: 'Iconic battle cry: "Avengers, assemble!" and "I can do this all day"' },
+      { name: "Homer Simpson", origin: "The Simpsons", wikiSlug: "Homer_Simpson", hint: "Yellow-skinned dad slapping his forehead", traitVerification: `Iconic catchphrase: "D'oh!"` },
+      { name: "Popeye the Sailor", origin: "E. C. Segar", wikiSlug: "Popeye", hint: "Squinting sailor popping open a can of spinach", traitVerification: 'Iconic catchphrase: "I yam what I yam"' },
+      { name: "Scooby-Doo", origin: "Scooby-Doo", wikiSlug: "Scooby-Doo_(character)", hint: "Mystery-solving Great Dane celebrating a solved case", traitVerification: 'Iconic catchphrase: "Scooby-Dooby-Doo!" and "Ruh-roh!"' },
+      { name: "Pikachu", origin: "Pokemon", wikiSlug: "Pikachu", hint: "Electric yellow mouse launching Thunderbolt", traitVerification: 'Iconic battle cry: "Pika, Pika!"' },
+      { name: "Inigo Montoya", origin: "The Princess Bride", wikiSlug: "Inigo_Montoya", hint: "Vengeful master fencer confronting Count Rugen", traitVerification: 'Iconic battle line: "My name is Inigo Montoya. You killed my father. Prepare to die."' }
+    ]
+  },
+  {
+    id: "last-of-their-kind",
+    commonalityIds: [17],
+    keywords: ["last surviving member of their clan, race, or order"],
+    trait: "Both characters are the last surviving member of their clan, race, or order.",
+    name: "All characters are the last surviving member of their clan, race, or order",
+    characters: [
+      { name: "Aang", origin: "Avatar: The Last Airbender", wikiSlug: "Aang", hint: "Arrow-tattooed monk emerging after a 100-year slumber", traitVerification: "Literally the Last Airbender after the Fire Nation wiped out the Air Nomads" },
+      { name: "Superman (Kal-El)", origin: "DC Comics", wikiSlug: "Superman", hint: "Infant rocketed from an exploding planet to Kansas", traitVerification: "Known famously as the Last Son of Krypton" },
+      { name: "The Doctor", origin: "Doctor Who", wikiSlug: "The_Doctor_(Doctor_Who)", hint: "Time-traveling wanderer carrying the weight of Gallifrey", traitVerification: "Long stood as the last surviving Time Lord after the Time War" },
+      { name: "WALL-E", origin: "Pixar", wikiSlug: "WALL-E_(character)", hint: "Rusty trash-compactor still working alone on an abandoned planet", traitVerification: "Last functioning Waste Allocation Load Lifter unit left on Earth" },
+      { name: "Toothless", origin: "How to Train Your Dragon", wikiSlug: "Toothless", hint: "Sleek black dragon with a prosthetic tail fin", traitVerification: "Last known surviving Night Fury dragon in the world" },
+      { name: "Yoda", origin: "Star Wars", wikiSlug: "Yoda", hint: "900-year-old Jedi Master in Dagobah exile", traitVerification: "Final surviving Grand Master of the fallen Jedi Order" },
+      { name: "Martian Manhunter", origin: "DC Comics", wikiSlug: "Martian_Manhunter", hint: "Shapeshifting telepathic Justice League founder", traitVerification: "Last surviving Green Martian after a psychic plague wiped out Mars" },
+      { name: "Sasuke Uchiha", origin: "Naruto", wikiSlug: "Sasuke_Uchiha", hint: "Brooding Leaf ninja bearing the Sharingan eyes", traitVerification: "Became the sole surviving Uchiha in Konoha after the clan massacre" },
+      { name: "Rocket Raccoon", origin: "Marvel / Guardians of the Galaxy", wikiSlug: "Rocket_(Marvel_Comics)", hint: "Cybernetically engineered marksman piloting the Milano", traitVerification: `One-of-a-kind engineered being ("Ain't no thing like me, 'cept me")` },
+      { name: "Stitch (Experiment 626)", origin: "Lilo & Stitch", wikiSlug: "Stitch_(Lilo_%26_Stitch)", hint: "Blue six-limbed alien experiment stranded in Hawaii", traitVerification: "Unique one-of-a-kind genetic creation with no species of his own" },
+      { name: "The Lorax", origin: "Dr. Seuss", wikiSlug: "The_Lorax", hint: "Mustachioed orange guardian speaking for the Truffula trees", traitVerification: "Last guardian of the vanished Truffula forest" },
+      { name: "Luke Skywalker", origin: "Star Wars", wikiSlug: "Luke_Skywalker", hint: "Farmboy from Tatooine trained on Dagobah", traitVerification: "Became the last of the Jedi after Yoda's passing" }
+    ]
+  },
+  {
+    id: "politicians",
+    commonalityIds: [163],
+    keywords: ["are politicians"],
+    trait: "Both characters are politicians.",
+    name: "All characters are politicians",
+    characters: [
+      { name: "Abraham Lincoln", origin: "American History", wikiSlug: "Abraham_Lincoln", hint: "16th U.S. President who delivered the Gettysburg Address", traitVerification: "Iconic American politician and President of the United States" },
+      { name: "Leslie Knope", origin: "Parks and Recreation", wikiSlug: "Leslie_Knope", hint: "Waffle-loving Pawnee public servant with color-coded binders", traitVerification: "City councilwoman, Parks deputy director, and future governor" },
+      { name: "Chancellor Palpatine", origin: "Star Wars", wikiSlug: "Palpatine", hint: "Naboo senator rising to Supreme Chancellor of the Republic", traitVerification: 'Galactic senator and elected Supreme Chancellor ("I am the Senate")' },
+      { name: "Princess Leia Organa", origin: "Star Wars", wikiSlug: "Princess_Leia", hint: "Rebel leader and youngest Imperial Senator from Alderaan", traitVerification: "Served as Senator of Alderaan in the Imperial Senate" },
+      { name: "Mayor Joe Quimby", origin: "The Simpsons", wikiSlug: "Mayor_Quimby", hint: "Sash-wearing Springfield leader with a Kennedy accent", traitVerification: "Perpetually re-elected Mayor of Springfield" },
+      { name: "President Coriolanus Snow", origin: "The Hunger Games", wikiSlug: "President_Snow", hint: "White-rose-wearing ruler of Panem", traitVerification: "Autocratic President of Panem governing the Capitol and Districts" },
+      { name: "Jed Bartlet", origin: "The West Wing", wikiSlug: "Josiah_Bartlet", hint: "Nobel-winning economist leading the White House", traitVerification: "Two-term President of the United States in The West Wing" },
+      { name: "Selina Meyer", origin: "Veep", wikiSlug: "Selina_Meyer", hint: "Foul-mouthed Vice President desperate for the Oval Office", traitVerification: "U.S. Senator, Vice President, and President in Veep" },
+      { name: "Frank Underwood", origin: "House of Cards", wikiSlug: "Frank_Underwood_(House_of_Cards)", hint: "Ruthless South Carolina congressman breaking the fourth wall", traitVerification: "House Majority Whip who schemes his way to the Presidency" },
+      { name: "Julius Caesar", origin: "Ancient Rome / History", wikiSlug: "Julius_Caesar", hint: "Roman consul who crossed the Rubicon", traitVerification: "Roman statesman, senator, consul, and dictator" },
+      { name: "Alexander Hamilton", origin: "American History / Musical", wikiSlug: "Alexander_Hamilton", hint: "Founding Father who wrote 51 Federalist Papers", traitVerification: "First U.S. Secretary of the Treasury and political architect" },
+      { name: "Cleopatra", origin: "Ancient Egypt / History", wikiSlug: "Cleopatra", hint: "Diplomatic strategist ruling Ptolemaic Egypt", traitVerification: "Masterful political ruler and diplomat of ancient Egypt" }
+    ]
+  },
+  {
+    id: "city-protectors",
+    commonalityIds: [165],
+    keywords: ["motivated by protecting a specific city, domain, or home"],
+    trait: "Both characters are motivated by protecting a specific city, domain, or home.",
+    name: "All characters are motivated by protecting a specific city or home",
+    characters: [
+      { name: "Batman", origin: "DC Comics", wikiSlug: "Batman", hint: "Caped vigilante watching from gargoyles in the rain", traitVerification: "Sworn protector of Gotham City" },
+      { name: "Spider-Man", origin: "Marvel", wikiSlug: "Spider-Man", hint: "Friendly neighborhood hero swinging between Manhattan towers", traitVerification: "Dedicated to protecting New York City and Queens" },
+      { name: "Black Panther (T'Challa)", origin: "Marvel", wikiSlug: "Black_Panther_(character)", hint: "Vibranium-armored warrior king", traitVerification: "Devoted protector of the hidden African nation of Wakanda" },
+      { name: "Shrek", origin: "DreamWorks", wikiSlug: "Shrek_(character)", hint: 'Grumpy ogre roaring "What are you doing in my swamp?!"', traitVerification: "Entire original quest begins to reclaim and protect his beloved swamp" },
+      { name: "Superman", origin: "DC Comics", wikiSlug: "Superman", hint: "Red-caped guardian soaring above the Daily Planet globe", traitVerification: "Champion and tireless defender of Metropolis" },
+      { name: "Moana", origin: "Moana / Disney", wikiSlug: "Moana_(character)", hint: "Wayfinder sailing past the reef to restore Te Fiti's heart", traitVerification: "Voyages across the ocean to save her dying island home of Motunui" },
+      { name: "Daredevil", origin: "Marvel", wikiSlug: "Daredevil_(Marvel_Comics_character)", hint: "Man Without Fear patrolling rooftops at night", traitVerification: "Fiercely dedicated to protecting his neighborhood of Hell's Kitchen" },
+      { name: "Simba", origin: "The Lion King", wikiSlug: "Simba", hint: "Lion king restoring life to a parched savanna", traitVerification: "Returns home to defend and restore the Pride Lands" },
+      { name: "Aquaman", origin: "DC Comics", wikiSlug: "Aquaman", hint: "Golden-trident monarch commanding the seas", traitVerification: "Sworn defender of the underwater kingdom of Atlantis" },
+      { name: "Elsa", origin: "Frozen / Disney", wikiSlug: "Elsa_(Frozen)", hint: "Snow Queen wielding ice magic", traitVerification: "Risks everything to safeguard her kingdom of Arendelle" },
+      { name: "Robin Hood", origin: "English Folklore", wikiSlug: "Robin_Hood", hint: "Master archer wearing Lincoln green", traitVerification: "Defends Sherwood Forest and the poor of Nottingham from tyranny" },
+      { name: "King Leonidas", origin: "300 / History", wikiSlug: "Leonidas_I", hint: 'Red-caped warrior shouting "This is Sparta!"', traitVerification: "Made a legendary stand at Thermopylae to protect Sparta and Greece" }
+    ]
+  },
+  {
+    id: "shapeshifters",
+    commonalityIds: [86],
+    keywords: ["shapeshifting mimics or doppelg\xE4ngers"],
+    trait: "Both characters are shapeshifting mimics or doppelg\xE4ngers.",
+    name: "All characters are shapeshifters or mimics",
+    characters: [
+      { name: "Mystique", origin: "Marvel / X-Men", wikiSlug: "Mystique_(comics)", hint: "Blue-skinned mutant who can duplicate anyone's voice and face", traitVerification: "Master shapeshifting mutant capable of impersonating any human" },
+      { name: "Loki", origin: "Marvel / Norse Mythology", wikiSlug: "Loki", hint: "God of Mischief disguising himself as Odin or snakes", traitVerification: "Notorious shapeshifter and illusionist across myth and comics" },
+      { name: "Ditto", origin: "Pokemon", wikiSlug: "Ditto_(Pok%C3%A9mon)", hint: "Smiling purple blob with tiny dot eyes", traitVerification: "Reconstitutes its cellular structure to transform into any opponent" },
+      { name: "T-1000", origin: "Terminator 2: Judgment Day", wikiSlug: "T-1000", hint: "Liquid-metal assassin posing as a Los Angeles police officer", traitVerification: "Mimetic polyalloy android that copies anyone it touches" },
+      { name: "Jake the Dog", origin: "Adventure Time", wikiSlug: "Jake_the_Dog", hint: "Stretchy yellow bulldog adventuring with Finn", traitVerification: "Stretches and morphs his body into cars, giants, and disguises" },
+      { name: "Beast Boy", origin: "DC Comics / Teen Titans", wikiSlug: "Beast_Boy", hint: "Green-skinned teenager turning into tigers and dinosaurs", traitVerification: "Shapeshifts seamlessly into any animal species" },
+      { name: "Genie", origin: "Aladdin / Disney", wikiSlug: "Genie_(Disney)", hint: "Blue spirit of the lamp rapidly impersonating celebrities", traitVerification: "Constantly shapeshifts into dozens of forms and disguises" },
+      { name: "Maui", origin: "Moana / Polynesian Myth", wikiSlug: "Maui_(Moana)", hint: "Tattooed demigod wielding a giant magical fishhook", traitVerification: "Uses his magical fishhook to transform into hawks, sharks, and bugs" },
+      { name: "Pennywise", origin: "Stephen King's It", wikiSlug: "It_(character)", hint: "Red-balloon-holding entity lurking in Derry's sewers", traitVerification: "Ancient shapeshifter taking the form of its victims' worst fears" },
+      { name: "Odo", origin: "Star Trek: Deep Space Nine", wikiSlug: "Odo_(Star_Trek)", hint: "Station security chief who sleeps in a bucket as liquid", traitVerification: "Changeling shapeshifter able to mimic objects and creatures" },
+      { name: "Clayface", origin: "DC Comics / Batman", wikiSlug: "Clayface", hint: "Tragic Gotham actor turned malleable mud monster", traitVerification: "Molds his clay body into perfect doppelg\xE4ngers of anyone" },
+      { name: "Nymphadora Tonks", origin: "Harry Potter", wikiSlug: "Nymphadora_Tonks", hint: "Bubblegum-pink-haired Auror who dislikes her first name", traitVerification: "Born Metamorphmagus who changes her appearance at will" }
+    ]
+  },
+  {
+    id: "horns-wings-appendages",
+    commonalityIds: [11],
+    keywords: ["prominent horns, wings, or animal appendages"],
+    trait: "Both characters have prominent horns, wings, or animal appendages.",
+    name: "All characters have prominent horns, wings, or animal appendages",
+    characters: [
+      { name: "Maleficent", origin: "Sleeping Beauty / Disney", wikiSlug: "Maleficent", hint: "Dark fairy with sweeping black headdress and massive wings", traitVerification: "Defined by her twin curved horns and giant feathered wings" },
+      { name: "Hellboy", origin: "Dark Horse Comics", wikiSlug: "Hellboy", hint: "Red-skinned paranormal investigator with a giant stone hand", traitVerification: "Born with prominent demonic horns (which he files down) and a long tail" },
+      { name: "Tinker Bell", origin: "Peter Pan / Disney", wikiSlug: "Tinker_Bell", hint: "Fiery pixie leaving trails of golden fairy dust", traitVerification: "Has prominent shimmering translucent fairy wings" },
+      { name: "Toothless", origin: "How to Train Your Dragon", wikiSlug: "Toothless", hint: "Playful black Night Fury dragon of Berk", traitVerification: "Large bat-like dragon wings, ear-fins, and a long tail" },
+      { name: "Pikachu", origin: "Pokemon", wikiSlug: "Pikachu", hint: "Rosy-cheeked electric mascot of Pokemon", traitVerification: "Iconic black-tipped ears and lightning-bolt-shaped tail" },
+      { name: "Bowser", origin: "Nintendo / Super Mario", wikiSlug: "Bowser", hint: "Spiked-shell monarch kidnapping Princess Peach", traitVerification: "Prominent curved horns, spiked shell, and heavy dragon tail" },
+      { name: "Spyro the Dragon", origin: "Spyro", wikiSlug: "Spyro_(character)", hint: "Small purple dragon gliding across realms", traitVerification: "Curved golden horns, dragon wings, and a spade-tipped tail" },
+      { name: "Goku", origin: "Dragon Ball", wikiSlug: "Goku", hint: "Saiyan martial artist who transforms under a full moon", traitVerification: "Born with a prehensile brown monkey tail" },
+      { name: "Pegasus", origin: "Greek Mythology / Disney", wikiSlug: "Pegasus", hint: "Immortal white stallion born from clouds and myth", traitVerification: "Famous for his majestic feathered eagle wings" },
+      { name: "Rocket Raccoon", origin: "Marvel / Guardians of the Galaxy", wikiSlug: "Rocket_(Marvel_Comics)", hint: "Trigger-happy pilot with a striped bushy tail", traitVerification: "Raccoon ears, snout, and prominent ringed tail" },
+      { name: "Judy Hopps", origin: "Zootopia / Disney", wikiSlug: "Judy_Hopps", hint: "Determined rookie police officer from Bunnyburrow", traitVerification: "Long expressive rabbit ears and cotton puff tail" },
+      { name: "Goliath", origin: "Gargoyles / Disney", wikiSlug: "Goliath_(Gargoyles)", hint: "Stone-by-day winged protector of Manhattan", traitVerification: "Massive purple bat-like wings and long gargoyle tail" }
     ]
   }
 ];
@@ -1213,16 +1844,31 @@ function formatThemeName(trait) {
   }
   return name.replace(/\.$/, "");
 }
-function findVerifiedCategoryForTrait(trait) {
-  const lower = trait.toLowerCase();
+function shuffleArray(items) {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+function findVerifiedCategoryForTrait(trait, commonalityId) {
+  if (typeof commonalityId === "number" && !Number.isNaN(commonalityId)) {
+    const byId = VERIFIED_CATEGORIES.find((cat) => cat.commonalityIds?.includes(commonalityId));
+    if (byId) return byId;
+  }
+  const lower = trait.trim().toLowerCase();
+  if (!lower) return null;
+  for (const cat of VERIFIED_CATEGORIES) {
+    if (cat.trait.toLowerCase() === lower || cat.name.toLowerCase() === lower || formatThemeName(cat.trait).toLowerCase() === lower) {
+      return cat;
+    }
+  }
   for (const cat of VERIFIED_CATEGORIES) {
     if (cat.keywords.some((k) => {
       const escaped = k.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
       return new RegExp(`\\b${escaped}\\b`, "i").test(lower);
     })) {
-      return cat;
-    }
-    if (cat.trait.toLowerCase() === lower || cat.name.toLowerCase() === lower) {
       return cat;
     }
   }
@@ -1273,24 +1919,26 @@ async function generateRoundTheme(playerCount = 4, excludeIds = [], specificComm
     const found = commonalitiesList.find((c) => c.trait.toLowerCase() === specificTrait.toLowerCase());
     selectedCommonality = found || { id: Date.now() % 1e4, trait: specificTrait };
   } else {
-    const candidatePool = commonalitiesList.filter((c) => !excludeIds.includes(c.id));
-    const pool = candidatePool.length > 0 ? candidatePool : commonalitiesList;
+    const aiAvailable = Boolean(getAI());
+    const eligible = aiAvailable ? commonalitiesList : commonalitiesList.filter((c) => Boolean(findVerifiedCategoryForTrait(c.trait, c.id)));
+    const candidatePool = eligible.filter((c) => !excludeIds.includes(c.id));
+    const pool = candidatePool.length > 0 ? candidatePool : eligible.length > 0 ? eligible : commonalitiesList;
     selectedCommonality = pool[Math.floor(Math.random() * pool.length)];
   }
   const cacheKey = `comm-${selectedCommonality.id || selectedCommonality.trait}`;
   if (themeCache.has(cacheKey)) {
     const cached = themeCache.get(cacheKey);
-    const shuffledChars = [...cached.characters].sort(() => Math.random() - 0.5);
+    const shuffledChars = shuffleArray(cached.characters);
     return {
       ...cached,
       id: `commonality-${selectedCommonality.id}-${Date.now()}`,
       characters: shuffledChars
     };
   }
-  const verifiedCat = findVerifiedCategoryForTrait(selectedCommonality.trait);
+  const verifiedCat = findVerifiedCategoryForTrait(selectedCommonality.trait, selectedCommonality.id);
   const themeName = formatThemeName(selectedCommonality.trait);
   if (verifiedCat && verifiedCat.characters.length >= Math.max(playerCount * 2, 8)) {
-    const verifiedChars = verifiedCat.characters.map((c) => ({
+    const verifiedChars = shuffleArray(verifiedCat.characters).map((c) => ({
       name: c.name,
       origin: c.origin,
       wikiSlug: c.wikiSlug,
@@ -1374,7 +2022,7 @@ Return ONLY a JSON object:
             id: `commonality-${selectedCommonality.id}-${Date.now()}`,
             commonalityId: selectedCommonality.id,
             name: themeName,
-            characters: mergedChars
+            characters: shuffleArray(mergedChars)
           };
           themeCache.set(cacheKey, resultTheme);
           return resultTheme;
@@ -1383,24 +2031,25 @@ Return ONLY a JSON object:
       }
     }
   }
-  let fallbackCat = verifiedCat;
-  if (!fallbackCat) {
-    fallbackCat = VERIFIED_CATEGORIES[Math.floor(Math.random() * VERIFIED_CATEGORIES.length)];
-  }
-  const fallbackChars = fallbackCat.characters.map((c) => ({
+  const isExactFallback = Boolean(verifiedCat);
+  const fallbackCat = verifiedCat || VERIFIED_CATEGORIES[Math.floor(Math.random() * VERIFIED_CATEGORIES.length)];
+  const fallbackChars = shuffleArray(fallbackCat.characters).map((c) => ({
     name: c.name,
     origin: c.origin,
     wikiSlug: c.wikiSlug,
     hint: c.hint,
     imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(c.wikiSlug)}?width=400`
   }));
+  const fallbackCommonalityId = isExactFallback ? selectedCommonality.id : fallbackCat.commonalityIds?.[0] ?? selectedCommonality.id;
   const fallbackResult = {
-    id: `commonality-${selectedCommonality.id}-${Date.now()}`,
-    commonalityId: selectedCommonality.id,
-    name: themeName,
+    id: `commonality-${fallbackCommonalityId}-${Date.now()}`,
+    commonalityId: fallbackCommonalityId,
+    name: isExactFallback ? themeName : fallbackCat.name,
     characters: fallbackChars
   };
-  themeCache.set(cacheKey, fallbackResult);
+  if (isExactFallback) {
+    themeCache.set(cacheKey, fallbackResult);
+  }
   return fallbackResult;
 }
 app.post("/api/round-theme", async (req, res) => {
@@ -1419,27 +2068,70 @@ app.post("/api/round-theme", async (req, res) => {
     res.status(500).json({ error: "Failed to generate round theme" });
   }
 });
+function parseIdList(raw) {
+  if (!raw) return [];
+  return String(raw).split(",").map((s) => Number(s.trim())).filter((n) => Number.isFinite(n) && n > 0);
+}
 app.get("/api/candidate-commonalities", (req, res) => {
   try {
-    const excludeIds = req.query.exclude ? String(req.query.exclude).split(",").map(Number) : [];
-    const verifiedIds = [];
-    commonalitiesList.forEach((c) => {
-      if (findVerifiedCategoryForTrait(c.trait)) {
-        verifiedIds.push(c.id);
+    const excludeIds = parseIdList(req.query.exclude);
+    const recentIds = parseIdList(req.query.recent);
+    const excludeSet = new Set(excludeIds);
+    const recentSet = new Set(recentIds);
+    const recentOrder = /* @__PURE__ */ new Map();
+    recentIds.forEach((id, idx) => recentOrder.set(id, idx));
+    const aiAvailable = Boolean(getAI());
+    let eligibleCatalog;
+    if (aiAvailable) {
+      eligibleCatalog = commonalitiesList;
+    } else {
+      const seenCatIds = /* @__PURE__ */ new Set();
+      eligibleCatalog = commonalitiesList.filter((c) => {
+        const cat = findVerifiedCategoryForTrait(c.trait, c.id);
+        if (!cat || seenCatIds.has(cat.id)) return false;
+        seenCatIds.add(cat.id);
+        return true;
+      });
+      if (eligibleCatalog.length < 3) {
+        eligibleCatalog = commonalitiesList;
       }
-    });
-    const unplayedVerified = commonalitiesList.filter(
-      (c) => verifiedIds.includes(c.id) && !excludeIds.includes(c.id)
+    }
+    const freshPool = shuffleArray(
+      eligibleCatalog.filter((c) => !excludeSet.has(c.id) && !recentSet.has(c.id))
     );
-    const pool = unplayedVerified.length >= 3 ? unplayedVerified : commonalitiesList.filter((c) => !excludeIds.includes(c.id));
-    const source = pool.length >= 3 ? pool : commonalitiesList;
-    const shuffled = [...source].sort(() => Math.random() - 0.5);
-    const candidates = shuffled.slice(0, 3).map((c) => ({
+    const unplayedRecentPool = eligibleCatalog.filter((c) => !excludeSet.has(c.id) && recentSet.has(c.id)).sort((a, b) => (recentOrder.get(a.id) ?? 0) - (recentOrder.get(b.id) ?? 0));
+    const immediateRecentSet = new Set(recentIds.slice(-6));
+    const wrapFreshPool = shuffleArray(
+      eligibleCatalog.filter((c) => !immediateRecentSet.has(c.id))
+    );
+    const wrapFallbackPool = shuffleArray(eligibleCatalog);
+    const orderedCandidates = [];
+    const pickedIds = /* @__PURE__ */ new Set();
+    const pickedVerifiedCatIds = /* @__PURE__ */ new Set();
+    const tryAddFrom = (list) => {
+      for (const item of list) {
+        if (orderedCandidates.length >= 3) break;
+        if (pickedIds.has(item.id)) continue;
+        const cat = findVerifiedCategoryForTrait(item.trait, item.id);
+        if (cat && pickedVerifiedCatIds.has(cat.id)) continue;
+        pickedIds.add(item.id);
+        if (cat) pickedVerifiedCatIds.add(cat.id);
+        orderedCandidates.push(item);
+      }
+    };
+    tryAddFrom(freshPool);
+    tryAddFrom(unplayedRecentPool);
+    tryAddFrom(wrapFreshPool);
+    tryAddFrom(wrapFallbackPool);
+    const candidates = orderedCandidates.slice(0, 3).map((c) => ({
       id: c.id,
       trait: c.trait,
       formattedName: formatThemeName(c.trait)
     }));
-    res.json({ candidates });
+    res.json({
+      candidates,
+      catalogSize: eligibleCatalog.length
+    });
   } catch (err) {
     console.error("Error in /api/candidate-commonalities:", err);
     res.status(500).json({ error: "Failed to fetch candidate commonalities" });
@@ -1447,12 +2139,15 @@ app.get("/api/candidate-commonalities", (req, res) => {
 });
 app.post("/api/reroll-character", async (req, res) => {
   try {
-    const { trait = "", excludeSlugs = [], excludeNames = [] } = req.body || {};
+    const { trait = "", commonalityId, excludeSlugs = [], excludeNames = [] } = req.body || {};
     const excludeSet = /* @__PURE__ */ new Set([
       ...excludeSlugs.map((s) => String(s).toLowerCase()),
       ...excludeNames.map((n) => String(n).toLowerCase())
     ]);
-    const cat = findVerifiedCategoryForTrait(trait);
+    const cat = findVerifiedCategoryForTrait(
+      trait,
+      typeof commonalityId === "number" ? commonalityId : void 0
+    );
     if (cat) {
       const candidates = cat.characters.filter(
         (c) => !excludeSet.has(c.wikiSlug.toLowerCase()) && !excludeSet.has(c.name.toLowerCase())

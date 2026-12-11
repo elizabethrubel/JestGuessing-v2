@@ -97,17 +97,43 @@ function formatThemeName(trait: string): string {
   return name.replace(/\.$/, '');
 }
 
-// Find verified category by keywords or trait matching (using whole-word boundaries to avoid false positives like "hat" inside "that")
-function findVerifiedCategoryForTrait(trait: string) {
-  const lower = trait.toLowerCase();
+// Unbiased Fisher-Yates shuffle
+function shuffleArray<T>(items: T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// Find verified category by exact commonalityId, exact trait/name, or strict phrase keywords
+function findVerifiedCategoryForTrait(trait: string, commonalityId?: number) {
+  if (typeof commonalityId === "number" && !Number.isNaN(commonalityId)) {
+    const byId = VERIFIED_CATEGORIES.find((cat) => cat.commonalityIds?.includes(commonalityId));
+    if (byId) return byId;
+  }
+
+  const lower = trait.trim().toLowerCase();
+  if (!lower) return null;
+
   for (const cat of VERIFIED_CATEGORIES) {
-    if (cat.keywords.some(k => {
-      const escaped = k.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      return new RegExp(`\\b${escaped}\\b`, 'i').test(lower);
-    })) {
+    if (
+      cat.trait.toLowerCase() === lower ||
+      cat.name.toLowerCase() === lower ||
+      formatThemeName(cat.trait).toLowerCase() === lower
+    ) {
       return cat;
     }
-    if (cat.trait.toLowerCase() === lower || cat.name.toLowerCase() === lower) {
+  }
+
+  for (const cat of VERIFIED_CATEGORIES) {
+    if (
+      cat.keywords.some((k) => {
+        const escaped = k.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        return new RegExp(`\\b${escaped}\\b`, "i").test(lower);
+      })
+    ) {
       return cat;
     }
   }
@@ -182,9 +208,13 @@ async function generateRoundTheme(
     const found = commonalitiesList.find(c => c.trait.toLowerCase() === specificTrait.toLowerCase());
     selectedCommonality = found || { id: Date.now() % 10000, trait: specificTrait };
   } else {
-    // Pick candidate commonality prioritizing verified ones
-    const candidatePool = commonalitiesList.filter(c => !excludeIds.includes(c.id));
-    const pool = candidatePool.length > 0 ? candidatePool : commonalitiesList;
+    // Pick a fresh commonality from the eligible catalog
+    const aiAvailable = Boolean(getAI());
+    const eligible = aiAvailable
+      ? commonalitiesList
+      : commonalitiesList.filter((c) => Boolean(findVerifiedCategoryForTrait(c.trait, c.id)));
+    const candidatePool = eligible.filter((c) => !excludeIds.includes(c.id));
+    const pool = candidatePool.length > 0 ? candidatePool : eligible.length > 0 ? eligible : commonalitiesList;
     selectedCommonality = pool[Math.floor(Math.random() * pool.length)];
   }
 
@@ -193,7 +223,7 @@ async function generateRoundTheme(
   if (themeCache.has(cacheKey)) {
     const cached = themeCache.get(cacheKey);
     // Shuffle the characters so players get fresh assignments even if commonality repeats
-    const shuffledChars = [...cached.characters].sort(() => Math.random() - 0.5);
+    const shuffledChars = shuffleArray(cached.characters);
     return {
       ...cached,
       id: `commonality-${selectedCommonality.id}-${Date.now()}`,
@@ -202,12 +232,12 @@ async function generateRoundTheme(
   }
 
   // Check if trait matches a verified ground truth category
-  const verifiedCat = findVerifiedCategoryForTrait(selectedCommonality.trait);
+  const verifiedCat = findVerifiedCategoryForTrait(selectedCommonality.trait, selectedCommonality.id);
   const themeName = formatThemeName(selectedCommonality.trait);
 
   // If verified ground-truth exists with plenty of characters, we have a guaranteed accurate deck!
   if (verifiedCat && verifiedCat.characters.length >= Math.max(playerCount * 2, 8)) {
-    const verifiedChars = verifiedCat.characters.map((c) => ({
+    const verifiedChars = shuffleArray(verifiedCat.characters).map((c) => ({
       name: c.name,
       origin: c.origin,
       wikiSlug: c.wikiSlug,
@@ -302,7 +332,7 @@ Return ONLY a JSON object:
             id: `commonality-${selectedCommonality.id}-${Date.now()}`,
             commonalityId: selectedCommonality.id,
             name: themeName,
-            characters: mergedChars,
+            characters: shuffleArray(mergedChars),
           };
 
           themeCache.set(cacheKey, resultTheme);
@@ -314,13 +344,12 @@ Return ONLY a JSON object:
     }
   }
 
-  // Graceful fallback: return verified category characters
-  let fallbackCat = verifiedCat;
-  if (!fallbackCat) {
-    fallbackCat = VERIFIED_CATEGORIES[Math.floor(Math.random() * VERIFIED_CATEGORIES.length)];
-  }
+  // Graceful fallback: return verified category characters with a matching title so decree and characters never mismatch
+  const isExactFallback = Boolean(verifiedCat);
+  const fallbackCat =
+    verifiedCat || VERIFIED_CATEGORIES[Math.floor(Math.random() * VERIFIED_CATEGORIES.length)];
 
-  const fallbackChars = fallbackCat.characters.map((c) => ({
+  const fallbackChars = shuffleArray(fallbackCat.characters).map((c) => ({
     name: c.name,
     origin: c.origin,
     wikiSlug: c.wikiSlug,
@@ -328,14 +357,20 @@ Return ONLY a JSON object:
     imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(c.wikiSlug)}?width=400`,
   }));
 
+  const fallbackCommonalityId = isExactFallback
+    ? selectedCommonality.id
+    : fallbackCat.commonalityIds?.[0] ?? selectedCommonality.id;
+
   const fallbackResult = {
-    id: `commonality-${selectedCommonality.id}-${Date.now()}`,
-    commonalityId: selectedCommonality.id,
-    name: themeName,
+    id: `commonality-${fallbackCommonalityId}-${Date.now()}`,
+    commonalityId: fallbackCommonalityId,
+    name: isExactFallback ? themeName : fallbackCat.name,
     characters: fallbackChars,
   };
 
-  themeCache.set(cacheKey, fallbackResult);
+  if (isExactFallback) {
+    themeCache.set(cacheKey, fallbackResult);
+  }
   return fallbackResult;
 }
 
@@ -357,35 +392,95 @@ app.post("/api/round-theme", async (req, res) => {
   }
 });
 
-// API: Get 3 candidate commonalities for instant user selection (0 tokens, 0ms)
+function parseIdList(raw: unknown): number[] {
+  if (!raw) return [];
+  return String(raw)
+    .split(",")
+    .map((s) => Number(s.trim()))
+    .filter((n) => Number.isFinite(n) && n > 0);
+}
+
+// API: Get 3 fresh candidate commonalities for instant user selection (0 tokens, 0ms)
 app.get("/api/candidate-commonalities", (req, res) => {
   try {
-    const excludeIds: number[] = req.query.exclude ? String(req.query.exclude).split(',').map(Number) : [];
+    const excludeIds = parseIdList(req.query.exclude);
+    const recentIds = parseIdList(req.query.recent);
+    const excludeSet = new Set(excludeIds);
+    const recentSet = new Set(recentIds);
+    const recentOrder = new Map<number, number>();
+    recentIds.forEach((id, idx) => recentOrder.set(id, idx));
 
-    // Prioritize commonalities that have verified ground truth
-    const verifiedIds: number[] = [];
-    commonalitiesList.forEach((c) => {
-      if (findVerifiedCategoryForTrait(c.trait)) {
-        verifiedIds.push(c.id);
+    const aiAvailable = Boolean(getAI());
+
+    // Build eligible catalog:
+    // - When Gemini AI is configured, all 174 commonalities in the catalog are eligible for maximum freshness.
+    // - When running without Gemini AI, use all 45+ strictly-matched verified commonalities (1 per category)
+    //   so every card has guaranteed accurate characters and no single topic gets double-weighted.
+    let eligibleCatalog: CommTrait[];
+    if (aiAvailable) {
+      eligibleCatalog = commonalitiesList;
+    } else {
+      const seenCatIds = new Set<string>();
+      eligibleCatalog = commonalitiesList.filter((c) => {
+        const cat = findVerifiedCategoryForTrait(c.trait, c.id);
+        if (!cat || seenCatIds.has(cat.id)) return false;
+        seenCatIds.add(cat.id);
+        return true;
+      });
+      if (eligibleCatalog.length < 3) {
+        eligibleCatalog = commonalitiesList;
       }
-    });
+    }
 
-    const unplayedVerified = commonalitiesList.filter(
-      (c) => verifiedIds.includes(c.id) && !excludeIds.includes(c.id)
+    // Tier 1: Unplayed AND not recently shown (completely fresh!)
+    const freshPool = shuffleArray(
+      eligibleCatalog.filter((c) => !excludeSet.has(c.id) && !recentSet.has(c.id))
     );
 
-    const pool = unplayedVerified.length >= 3 ? unplayedVerified : commonalitiesList.filter((c) => !excludeIds.includes(c.id));
-    const source = pool.length >= 3 ? pool : commonalitiesList;
-    
-    // Pick 3 random distinct commonalities
-    const shuffled = [...source].sort(() => Math.random() - 0.5);
-    const candidates = shuffled.slice(0, 3).map(c => ({
+    // Tier 2: Unplayed, previously shown — prefer oldest shown first
+    const unplayedRecentPool = eligibleCatalog
+      .filter((c) => !excludeSet.has(c.id) && recentSet.has(c.id))
+      .sort((a, b) => (recentOrder.get(a.id) ?? 0) - (recentOrder.get(b.id) ?? 0));
+
+    // Tier 3: Full catalog wrap-around (only if nearly all commonalities have been played),
+    // still avoiding the immediately previous 6 shown cards
+    const immediateRecentSet = new Set(recentIds.slice(-6));
+    const wrapFreshPool = shuffleArray(
+      eligibleCatalog.filter((c) => !immediateRecentSet.has(c.id))
+    );
+    const wrapFallbackPool = shuffleArray(eligibleCatalog);
+
+    const orderedCandidates: CommTrait[] = [];
+    const pickedIds = new Set<number>();
+    const pickedVerifiedCatIds = new Set<string>();
+
+    const tryAddFrom = (list: CommTrait[]) => {
+      for (const item of list) {
+        if (orderedCandidates.length >= 3) break;
+        if (pickedIds.has(item.id)) continue;
+        const cat = findVerifiedCategoryForTrait(item.trait, item.id);
+        if (cat && pickedVerifiedCatIds.has(cat.id)) continue;
+        pickedIds.add(item.id);
+        if (cat) pickedVerifiedCatIds.add(cat.id);
+        orderedCandidates.push(item);
+      }
+    };
+
+    tryAddFrom(freshPool);
+    tryAddFrom(unplayedRecentPool);
+    tryAddFrom(wrapFreshPool);
+    tryAddFrom(wrapFallbackPool);
+
+    const candidates = orderedCandidates.slice(0, 3).map((c) => ({
       id: c.id,
       trait: c.trait,
       formattedName: formatThemeName(c.trait),
     }));
 
-    res.json({ candidates });
+    res.json({
+      candidates,
+      catalogSize: eligibleCatalog.length,
+    });
   } catch (err) {
     console.error("Error in /api/candidate-commonalities:", err);
     res.status(500).json({ error: "Failed to fetch candidate commonalities" });
@@ -395,14 +490,17 @@ app.get("/api/candidate-commonalities", (req, res) => {
 // API: Dedicated endpoint to get a single fresh, never-before-seen character matching a trait
 app.post("/api/reroll-character", async (req, res) => {
   try {
-    const { trait = "", excludeSlugs = [], excludeNames = [] } = req.body || {};
+    const { trait = "", commonalityId, excludeSlugs = [], excludeNames = [] } = req.body || {};
     const excludeSet = new Set<string>([
       ...excludeSlugs.map((s: string) => String(s).toLowerCase()),
       ...excludeNames.map((n: string) => String(n).toLowerCase()),
     ]);
 
     // Check verified categories first
-    const cat = findVerifiedCategoryForTrait(trait);
+    const cat = findVerifiedCategoryForTrait(
+      trait,
+      typeof commonalityId === "number" ? commonalityId : undefined
+    );
     if (cat) {
       const candidates = cat.characters.filter(
         c => !excludeSet.has(c.wikiSlug.toLowerCase()) && !excludeSet.has(c.name.toLowerCase())

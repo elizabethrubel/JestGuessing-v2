@@ -40,7 +40,7 @@ export const ThemeRevealScreen: React.FC<ThemeRevealScreenProps> = ({
         <img
           src="/assets/illus-owl-scholar.png"
           alt="Medieval folk woodblock of a bespectacled owl in a jester cap perched on an inkwell holding a decree scroll surrounded by 7-pointed periwinkle stars"
-          className="w-36 xs:w-44 sm:w-52 lg:w-56 h-auto object-contain drop-shadow-[0_12px_24px_rgba(0,0,0,0.55)] pointer-events-none"
+          className="w-52 xs:w-60 sm:w-72 lg:w-80 max-h-[34dvh] sm:max-h-[38dvh] h-auto object-contain drop-shadow-[0_12px_24px_rgba(0,0,0,0.55)] pointer-events-none"
         />
 
         <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium uppercase tracking-[0.25em] text-[#b9bfff]">
@@ -65,15 +65,18 @@ export const ThemeRevealScreen: React.FC<ThemeRevealScreenProps> = ({
               type="button"
               onClick={handleShuffle}
               disabled={isShuffling}
-              className="w-full sm:w-auto min-h-[50px] py-3.5 px-5 border border-[#f4efe4]/50 hover:border-[#b9bfff] text-[#f4efe4] hover:text-[#b9bfff] text-xs uppercase tracking-[0.18em] transition-all cursor-pointer flex items-center justify-center space-x-2 disabled:opacity-50"
+              className="m3-btn m3-btn-outlined w-full sm:w-auto"
             >
               {isShuffling ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin text-[#b9bfff]" />
-                  <span>SHUFFLING...</span>
+                  <span>Shuffling...</span>
                 </>
               ) : (
-                <span>↻ SHUFFLE DECREE</span>
+                <>
+                  <span aria-hidden="true">↻</span>
+                  <span>Shuffle Decree</span>
+                </>
               )}
             </button>
           )}
@@ -81,9 +84,10 @@ export const ThemeRevealScreen: React.FC<ThemeRevealScreenProps> = ({
           <button
             type="button"
             onClick={onContinue}
-            className="w-full sm:flex-1 min-h-[50px] py-3.5 px-6 border border-[#f4efe4] bg-[#f4efe4] hover:bg-[#b9bfff] hover:border-[#b9bfff] text-[#09120e] font-semibold text-xs uppercase tracking-[0.2em] transition-all cursor-pointer text-center"
+            className="m3-btn m3-btn-filled w-full sm:flex-1"
           >
-            START ROUND →
+            <span>Start Round</span>
+            <span aria-hidden="true">→</span>
           </button>
         </div>
       </div>

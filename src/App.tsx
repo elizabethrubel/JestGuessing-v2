@@ -9,23 +9,91 @@ import { LandingScreen } from './components/LandingScreen';
 import { SetupScreen } from './components/SetupScreen';
 import { PrivacyInterstitialScreen } from './components/PrivacyInterstitialScreen';
 import { ActiveTurnScreen } from './components/ActiveTurnScreen';
+import { RoundHubScreen } from './components/RoundHubScreen';
 import { LastTurnInterstitial } from './components/LastTurnInterstitial';
 import { ScoreboardScreen } from './components/ScoreboardScreen';
 import { ThemeRevealScreen } from './components/ThemeRevealScreen';
 import { CommonalitySelectionScreen } from './components/CommonalitySelectionScreen';
 import { RulesOverlay } from './components/RulesOverlay';
 import { LatencyTipsOverlay } from './components/LatencyTipsOverlay';
+import { EndRoundModal } from './components/EndRoundModal';
 import { VERIFIED_CATEGORIES } from './data/verifiedCharacterSets';
 
-function getLocalCandidateCommonalities(excludeIds: number[] = []): CandidateCommonality[] {
+const PLAYED_COMMONALITIES_STORAGE_KEY = 'jest_guessing_played_commonalities_v2';
+const RECENT_COMMONALITIES_STORAGE_KEY = 'jest_guessing_recent_commonalities_v2';
+
+function shuffleArray<T>(items: T[]): T[] {
+  const arr = [...items];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function loadStoredIdList(key: string): number[] {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map(Number).filter((n) => Number.isFinite(n) && n > 0);
+  } catch {
+    return [];
+  }
+}
+
+function saveStoredIdList(key: string, ids: number[]) {
+  try {
+    localStorage.setItem(key, JSON.stringify(ids));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function getLocalCandidateCommonalities(
+  excludeIds: number[] = [],
+  recentIds: number[] = []
+): CandidateCommonality[] {
+  const excludeSet = new Set(excludeIds);
+  const recentSet = new Set(recentIds);
+  const recentOrder = new Map<number, number>();
+  recentIds.forEach((id, idx) => recentOrder.set(id, idx));
+
   const indexed = VERIFIED_CATEGORIES.map((cat, idx) => ({
-    id: idx + 1000,
+    id: cat.commonalityIds?.[0] ?? idx + 1000,
     trait: cat.trait,
     formattedName: cat.name,
   }));
-  const available = indexed.filter((c) => !excludeIds.includes(c.id));
-  const pool = available.length >= 3 ? available : indexed;
-  return [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
+
+  const freshPool = shuffleArray(
+    indexed.filter((c) => !excludeSet.has(c.id) && !recentSet.has(c.id))
+  );
+  const unplayedRecentPool = indexed
+    .filter((c) => !excludeSet.has(c.id) && recentSet.has(c.id))
+    .sort((a, b) => (recentOrder.get(a.id) ?? 0) - (recentOrder.get(b.id) ?? 0));
+  const immediateRecent = new Set(recentIds.slice(-6));
+  const wrapFreshPool = shuffleArray(indexed.filter((c) => !immediateRecent.has(c.id)));
+  const wrapFallbackPool = shuffleArray(indexed);
+
+  const picked: CandidateCommonality[] = [];
+  const pickedIds = new Set<number>();
+
+  const takeFrom = (list: CandidateCommonality[]) => {
+    for (const item of list) {
+      if (picked.length >= 3) break;
+      if (pickedIds.has(item.id)) continue;
+      pickedIds.add(item.id);
+      picked.push(item);
+    }
+  };
+
+  takeFrom(freshPool);
+  takeFrom(unplayedRecentPool);
+  takeFrom(wrapFreshPool);
+  takeFrom(wrapFallbackPool);
+
+  return picked;
 }
 
 export default function App() {
@@ -47,18 +115,36 @@ export default function App() {
   const [activeTheme, setActiveTheme] = useState<ThemePack | null>(null);
   const [stage, setStage] = useState<GameStage>('landing');
   const [activePlayerIndex, setActivePlayerIndex] = useState<number>(0);
+  const [roundStartIndex, setRoundStartIndex] = useState<number>(0);
+  const [previousRoundWinnerId, setPreviousRoundWinnerId] = useState<string | null>(null);
   const [showRules, setShowRules] = useState<boolean>(false);
+  const [showEndRoundModal, setShowEndRoundModal] = useState<boolean>(false);
+  const [roundEndedWithoutPoints, setRoundEndedWithoutPoints] = useState<boolean>(false);
   const [isLoadingRound, setIsLoadingRound] = useState<boolean>(false);
   const [loadingContext, setLoadingContext] = useState<{ title: string; subtitle: string }>({
     title: 'Divining Commonality',
     subtitle: 'Aligning matching secret identities for your players...',
   });
   const [isRerollingCharacter, setIsRerollingCharacter] = useState<boolean>(false);
-  const [playedCommonalityIds, setPlayedCommonalityIds] = useState<number[]>([]);
+
+  // Persisted freshness tracking across browser reloads and rerolls
+  const [playedCommonalityIds, setPlayedCommonalityIds] = useState<number[]>(() =>
+    loadStoredIdList(PLAYED_COMMONALITIES_STORAGE_KEY)
+  );
+  const playedCommonalityIdsRef = useRef<number[]>(playedCommonalityIds);
+
+  const [recentCommonalityIds, setRecentCommonalityIds] = useState<number[]>(() =>
+    loadStoredIdList(RECENT_COMMONALITIES_STORAGE_KEY)
+  );
+  const recentCommonalityIdsRef = useRef<number[]>(recentCommonalityIds);
+  const catalogSizeRef = useRef<number>(VERIFIED_CATEGORIES.length);
 
   // Two-Stage Candidate Commonalities (0 tokens, 0ms)
   const [candidateCommonalities, setCandidateCommonalities] = useState<CandidateCommonality[]>(() =>
-    getLocalCandidateCommonalities()
+    getLocalCandidateCommonalities(
+      loadStoredIdList(PLAYED_COMMONALITIES_STORAGE_KEY),
+      loadStoredIdList(RECENT_COMMONALITIES_STORAGE_KEY)
+    )
   );
   const [selectedCommonality, setSelectedCommonality] = useState<CandidateCommonality | null>(null);
 
@@ -67,6 +153,11 @@ export default function App() {
   const inFlightDecksRef = useRef<Set<number>>(new Set());
   const [preloadedTheme, setPreloadedTheme] = useState<(ThemePack & { commonalityId?: number }) | null>(null);
   const isPrefetchingRef = useRef<boolean>(false);
+
+  // Initial reveal pass & Live Table hub mechanics
+  const [initialPassRemainingIds, setInitialPassRemainingIds] = useState<string[]>([]);
+  const [roundHubActive, setRoundHubActive] = useState<boolean>(false);
+  const [isReminderPeek, setIsReminderPeek] = useState<boolean>(false);
 
   // Last Turn mechanics
   const [isLastTurnRound, setIsLastTurnRound] = useState<boolean>(false);
@@ -84,12 +175,46 @@ export default function App() {
     }
   }, [players]);
 
-  // Load candidate commonalities from catalog (with instant local fallback)
-  const fetchCandidateCommonalities = async () => {
+  const recordPlayedCommonality = (id?: number) => {
+    if (!id || !Number.isFinite(id)) return;
+    const deduped = [...playedCommonalityIdsRef.current.filter((x) => x !== id), id];
+    const maxBeforeWrap = Math.max(catalogSizeRef.current - 2, 12);
+    const next = deduped.length >= maxBeforeWrap ? deduped.slice(-6) : deduped;
+    playedCommonalityIdsRef.current = next;
+    setPlayedCommonalityIds(next);
+    saveStoredIdList(PLAYED_COMMONALITIES_STORAGE_KEY, next);
+  };
+
+  const recordRecentCommonalities = (ids: number[]) => {
+    const valid = ids.filter((id) => Number.isFinite(id) && id > 0);
+    if (valid.length === 0) return;
+    const merged = [...recentCommonalityIdsRef.current.filter((x) => !valid.includes(x)), ...valid];
+    const cap = Math.min(48, Math.max(15, Math.floor(catalogSizeRef.current * 0.75)));
+    const next = merged.slice(-cap);
+    recentCommonalityIdsRef.current = next;
+    setRecentCommonalityIds(next);
+    saveStoredIdList(RECENT_COMMONALITIES_STORAGE_KEY, next);
+  };
+
+  // Load candidate commonalities from catalog (with instant local fallback), excluding played & recently shown IDs
+  const fetchCandidateCommonalities = async (extraRecentIds: number[] = []) => {
+    if (extraRecentIds.length > 0) {
+      recordRecentCommonalities(extraRecentIds);
+    }
+
+    const excludeIds = playedCommonalityIdsRef.current;
+    const recentIds = recentCommonalityIdsRef.current;
+
     try {
-      const res = await fetch(`/api/candidate-commonalities?exclude=${playedCommonalityIds.join(',')}`);
+      const params = new URLSearchParams();
+      if (excludeIds.length > 0) params.set('exclude', excludeIds.join(','));
+      if (recentIds.length > 0) params.set('recent', recentIds.join(','));
+      const res = await fetch(`/api/candidate-commonalities?${params.toString()}`);
       if (res.ok) {
         const data = await res.json();
+        if (typeof data.catalogSize === 'number' && data.catalogSize > 0) {
+          catalogSizeRef.current = data.catalogSize;
+        }
         if (data.candidates && Array.isArray(data.candidates) && data.candidates.length > 0) {
           setCandidateCommonalities(data.candidates);
           setSelectedCommonality(data.candidates[0]);
@@ -99,14 +224,22 @@ export default function App() {
     } catch (err) {
       console.warn('Failed to fetch candidate commonalities, using local verified catalog:', err);
     }
-    const localCands = getLocalCandidateCommonalities(playedCommonalityIds);
+    const localCands = getLocalCandidateCommonalities(excludeIds, recentIds);
     setCandidateCommonalities(localCands);
     setSelectedCommonality(localCands[0] || null);
   };
 
+  // Fetch initial fresh candidates once on mount
   useEffect(() => {
     fetchCandidateCommonalities();
-  }, [playedCommonalityIds]);
+  }, []);
+
+  // Mark candidates as recently shown once the player actually views them on the Choose Commonality screen
+  useEffect(() => {
+    if (stage === 'commonality_selection' && candidateCommonalities.length > 0) {
+      recordRecentCommonalities(candidateCommonalities.map((c) => c.id));
+    }
+  }, [stage, candidateCommonalities]);
 
   // Pre-load character decks for EACH candidate commonality sequentially ahead of time to eliminate loading delay
   useEffect(() => {
@@ -126,7 +259,7 @@ export default function App() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               players: players.map((p) => ({ id: p.id, name: p.name })),
-              excludeCommonalityIds: playedCommonalityIds,
+              excludeCommonalityIds: playedCommonalityIdsRef.current,
               specificCommonalityId: cand.id,
               specificTrait: cand.trait,
             }),
@@ -156,7 +289,7 @@ export default function App() {
     return () => {
       isCancelled = true;
     };
-  }, [candidateCommonalities, players.length, playedCommonalityIds]);
+  }, [candidateCommonalities, players.length]);
 
   // Silent background prefetch: keeps 1 round theme warm in memory for instant start (0 tokens wasted)
   const prefetchRoundTheme = async (
@@ -172,7 +305,7 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           players: targetPlayers.map((p) => ({ id: p.id, name: p.name })),
-          excludeCommonalityIds: playedCommonalityIds,
+          excludeCommonalityIds: playedCommonalityIdsRef.current,
           specificCommonalityId: specificCommId,
           specificTrait: specificTrait,
         }),
@@ -216,9 +349,6 @@ export default function App() {
     // 1. Check if the candidate's pre-loaded deck is sitting ready in cache (Instant 0ms launch!)
     if (commChoice && candidateDeckCache[commChoice.id]) {
       const readyTheme = candidateDeckCache[commChoice.id];
-      if (readyTheme.commonalityId) {
-        setPlayedCommonalityIds((prev) => [...prev.slice(-30), readyTheme.commonalityId!]);
-      }
       handleStartRound(readyTheme, targetPlayers, commChoice);
       return;
     }
@@ -232,9 +362,6 @@ export default function App() {
       if (matchesChoice) {
         const readyTheme = preloadedTheme;
         setPreloadedTheme(null); // Consume preloaded theme
-        if (readyTheme.commonalityId) {
-          setPlayedCommonalityIds((prev) => [...prev.slice(-30), readyTheme.commonalityId!]);
-        }
         handleStartRound(readyTheme, targetPlayers, commChoice);
         return;
       }
@@ -253,7 +380,7 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           players: targetPlayers.map((p) => ({ id: p.id, name: p.name })),
-          excludeCommonalityIds: playedCommonalityIds,
+          excludeCommonalityIds: playedCommonalityIdsRef.current,
           specificCommonalityId: commChoice?.id,
           specificTrait: commChoice?.trait,
         }),
@@ -262,9 +389,6 @@ export default function App() {
       if (res.ok) {
         const theme: ThemePack & { commonalityId?: number } = await res.json();
         if (theme && theme.characters && theme.characters.length > 0) {
-          if (theme.commonalityId) {
-            setPlayedCommonalityIds((prev) => [...prev.slice(-30), theme.commonalityId!]);
-          }
           handleStartRound(theme, targetPlayers, commChoice);
           return;
         }
@@ -273,13 +397,17 @@ export default function App() {
       // Local fallback matching chosen commonality if API fails
       const matchedCat = commChoice
         ? VERIFIED_CATEGORIES.find(
-            (c) => c.trait === commChoice.trait || c.name === commChoice.formattedName
+            (c) =>
+              c.commonalityIds?.includes(commChoice.id) ||
+              c.trait === commChoice.trait ||
+              c.name === commChoice.formattedName
           )
         : null;
       if (matchedCat) {
         handleStartRound(
           {
             id: matchedCat.id,
+            commonalityId: commChoice?.id ?? matchedCat.commonalityIds?.[0],
             name: commChoice?.formattedName || matchedCat.name,
             characters: matchedCat.characters,
           },
@@ -296,13 +424,17 @@ export default function App() {
       console.error('Error starting round with random commonality:', err);
       const matchedCat = commChoice
         ? VERIFIED_CATEGORIES.find(
-            (c) => c.trait === commChoice.trait || c.name === commChoice.formattedName
+            (c) =>
+              c.commonalityIds?.includes(commChoice.id) ||
+              c.trait === commChoice.trait ||
+              c.name === commChoice.formattedName
           )
         : null;
       if (matchedCat) {
         handleStartRound(
           {
             id: matchedCat.id,
+            commonalityId: commChoice?.id ?? matchedCat.commonalityIds?.[0],
             name: commChoice?.formattedName || matchedCat.name,
             characters: matchedCat.characters,
           },
@@ -326,15 +458,17 @@ export default function App() {
   const handleStartRound = (theme: ThemePack, playerList?: Player[], chosenComm?: CandidateCommonality | null) => {
     const list = playerList || players;
     const commChoice = chosenComm !== undefined ? chosenComm : selectedCommonality;
+    const resolvedCommonalityId = commChoice ? commChoice.id : theme.commonalityId;
     const finalTheme: ThemePack = {
       ...theme,
       name: commChoice ? commChoice.formattedName : theme.name,
-      commonalityId: commChoice ? commChoice.id : (theme as any).commonalityId,
+      commonalityId: resolvedCommonalityId,
     };
     setActiveTheme(finalTheme);
+    recordPlayedCommonality(resolvedCommonalityId);
 
-    // Shuffle characters and distribute to players
-    const unassignedChars = [...theme.characters].sort(() => Math.random() - 0.5);
+    // Shuffle characters uniformly and distribute to players
+    const unassignedChars = shuffleArray(theme.characters);
     
     let charIndex = 0;
     const initialSeen = new Set<string>();
@@ -355,13 +489,28 @@ export default function App() {
       };
     });
 
+    // Previous round's winner guesses first in the next round (falls back to Player 1 if absent)
+    const winnerIndex = previousRoundWinnerId
+      ? updatedPlayers.findIndex((p) => p.id === previousRoundWinnerId)
+      : -1;
+    const startIndex = winnerIndex >= 0 ? winnerIndex : 0;
+    const initialPassOrder = updatedPlayers.map(
+      (_, offset) => updatedPlayers[(startIndex + offset) % updatedPlayers.length].id
+    );
+
     setSeenCharactersInRound(initialSeen);
     setPlayers(updatedPlayers);
-    setActivePlayerIndex(0);
+    setRoundStartIndex(startIndex);
+    setActivePlayerIndex(startIndex);
+    setInitialPassRemainingIds(initialPassOrder);
+    setRoundHubActive(false);
+    setIsReminderPeek(false);
     setIsLastTurnRound(false);
     setLastTurnTriggerPlayerId(null);
     setLastTurnRemainingPlayerIds([]);
     setLastTurnWinner(null);
+    setRoundEndedWithoutPoints(false);
+    setShowEndRoundModal(false);
     setTurnCounter(1);
     // User directly proceeds to first player's turn, never repeating the commonality
     setStage('privacy_interstitial');
@@ -372,56 +521,103 @@ export default function App() {
     }, 3500);
   };
 
-  // Turn progression
-  const handleTurnEnd = (guessedCorrectly: boolean) => {
-    const currentPlayer = players[activePlayerIndex];
-    let updatedPlayers = [...players];
-
-    if (guessedCorrectly) {
-      updatedPlayers = updatedPlayers.map((p, idx) =>
-        idx === activePlayerIndex
-          ? { ...p, score: p.score + 1, hasGuessedCorrectly: true }
-          : p
-      );
-      setPlayers(updatedPlayers);
+  // Award +1 point to a player who guessed their character right (either from Pass 1, Reminder Peek, or Live Table Hub)
+  const handlePlayerGuessedRight = (playerIndex: number, returnToHubAfter: boolean) => {
+    const targetPlayer = players[playerIndex];
+    if (!targetPlayer || targetPlayer.hasGuessedCorrectly) {
+      if (returnToHubAfter) {
+        setIsReminderPeek(false);
+        setStage('round_hub');
+      }
+      return;
     }
 
-    // Trigger Last Turn Interstitial if this is the FIRST player to guess correctly!
-    if (guessedCorrectly && !isLastTurnRound) {
-      setIsLastTurnRound(true);
-      setLastTurnTriggerPlayerId(currentPlayer.id);
-      setLastTurnWinner(currentPlayer);
+    const updatedPlayers = players.map((p, idx) =>
+      idx === playerIndex
+        ? { ...p, score: p.score + 1, hasGuessedCorrectly: true }
+        : p
+    );
+    setPlayers(updatedPlayers);
+    setIsReminderPeek(false);
 
-      // Construct remaining queue of players who still get their one final turn
+    // Trigger Last Turn Interstitial if this is the FIRST player to guess correctly!
+    if (!isLastTurnRound) {
+      setIsLastTurnRound(true);
+      setLastTurnTriggerPlayerId(targetPlayer.id);
+      setLastTurnWinner(targetPlayer);
+
       const remaining: string[] = [];
       const total = players.length;
       for (let i = 1; i < total; i++) {
-        const nextIdx = (activePlayerIndex + i) % total;
+        const nextIdx = (playerIndex + i) % total;
         remaining.push(players[nextIdx].id);
       }
 
       if (remaining.length === 0) {
+        setPreviousRoundWinnerId(targetPlayer.id);
+        setRoundEndedWithoutPoints(false);
         setStage('scoreboard');
         return;
       }
 
       setLastTurnRemainingPlayerIds(remaining);
-      const nextIndex = (activePlayerIndex + 1) % total;
+      const nextIndex = (playerIndex + 1) % total;
       setActivePlayerIndex(nextIndex);
       setTurnCounter((t) => t + 1);
-
-      // Show BIG indication interstitial screen
       setStage('last_turn_interstitial');
       return;
     }
 
-    // Handle ongoing Last Turn round
+    // Ongoing Last Turn round
+    const remaining = lastTurnRemainingPlayerIds.filter((id) => id !== targetPlayer.id);
+    if (remaining.length === 0) {
+      if (lastTurnTriggerPlayerId) {
+        setPreviousRoundWinnerId(lastTurnTriggerPlayerId);
+      }
+      setRoundEndedWithoutPoints(false);
+      setStage('scoreboard');
+      return;
+    }
+
+    setLastTurnRemainingPlayerIds(remaining);
+    if (returnToHubAfter || roundHubActive) {
+      setStage('round_hub');
+      return;
+    }
+
+    const nextIndex = (playerIndex + 1) % players.length;
+    setActivePlayerIndex(nextIndex);
+    setTurnCounter((t) => t + 1);
+    setStage('privacy_interstitial');
+  };
+
+  // Turn progression
+  const handleTurnEnd = (guessedCorrectly: boolean) => {
+    const currentPlayer = players[activePlayerIndex];
+
+    if (guessedCorrectly) {
+      handlePlayerGuessedRight(activePlayerIndex, isReminderPeek || roundHubActive);
+      return;
+    }
+
+    // If peeking at a character from the Live Table hub, return straight to the hub
+    if (isReminderPeek) {
+      setIsReminderPeek(false);
+      setStage('round_hub');
+      return;
+    }
+
+    // Handle ongoing Last Turn round (turn-by-turn during Pass 1)
     if (isLastTurnRound) {
       const remaining = lastTurnRemainingPlayerIds.filter(
         (id) => id !== currentPlayer.id
       );
 
       if (remaining.length === 0) {
+        if (lastTurnTriggerPlayerId) {
+          setPreviousRoundWinnerId(lastTurnTriggerPlayerId);
+        }
+        setRoundEndedWithoutPoints(false);
         setStage('scoreboard');
         return;
       }
@@ -434,18 +630,121 @@ export default function App() {
       return;
     }
 
-    // Standard turn advance
+    // Initial reveal pass: once everyone has had their character shown once, land on the Live Table hub!
+    const remainingInitial = initialPassRemainingIds.filter((id) => id !== currentPlayer.id);
+    if (remainingInitial.length === 0) {
+      setInitialPassRemainingIds([]);
+      setRoundHubActive(true);
+      setStage('round_hub');
+      return;
+    }
+
+    setInitialPassRemainingIds(remainingInitial);
     const nextIndex = (activePlayerIndex + 1) % players.length;
     setActivePlayerIndex(nextIndex);
     setTurnCounter((t) => t + 1);
     setStage('privacy_interstitial');
   };
 
+  // Live Table Hub: mark a remaining player's final turn as missed
+  const handleHubMarkFinalTurnMissed = (playerIndex: number) => {
+    const targetPlayer = players[playerIndex];
+    if (!targetPlayer) return;
+
+    const remaining = lastTurnRemainingPlayerIds.filter((id) => id !== targetPlayer.id);
+    if (remaining.length === 0) {
+      if (lastTurnTriggerPlayerId) {
+        setPreviousRoundWinnerId(lastTurnTriggerPlayerId);
+      }
+      setRoundEndedWithoutPoints(false);
+      setStage('scoreboard');
+      return;
+    }
+
+    setLastTurnRemainingPlayerIds(remaining);
+  };
+
+  // Live Table Hub: wrap up Final Turn immediately and proceed to Scoreboard
+  const handleFinishFinalTurn = () => {
+    if (lastTurnTriggerPlayerId) {
+      setPreviousRoundWinnerId(lastTurnTriggerPlayerId);
+    }
+    setLastTurnRemainingPlayerIds([]);
+    setRoundEndedWithoutPoints(false);
+    setStage('scoreboard');
+  };
+
+  // Live Table Hub: open Privacy Interstitial to peek at a player's character as a reminder
+  const handlePeekPlayerFromHub = (playerIndex: number) => {
+    setActivePlayerIndex(playerIndex);
+    setIsReminderPeek(true);
+    setStage('privacy_interstitial');
+  };
+
   // Skip a player's turn if they stepped away
   const handleSkipPlayer = () => {
+    const currentPlayer = players[activePlayerIndex];
+
+    if (isLastTurnRound && currentPlayer) {
+      const remaining = lastTurnRemainingPlayerIds.filter((id) => id !== currentPlayer.id);
+      if (remaining.length === 0) {
+        if (lastTurnTriggerPlayerId) {
+          setPreviousRoundWinnerId(lastTurnTriggerPlayerId);
+        }
+        setRoundEndedWithoutPoints(false);
+        setStage('scoreboard');
+        return;
+      }
+      setLastTurnRemainingPlayerIds(remaining);
+    } else if (currentPlayer) {
+      const remainingInitial = initialPassRemainingIds.filter((id) => id !== currentPlayer.id);
+      if (remainingInitial.length === 0) {
+        setInitialPassRemainingIds([]);
+        setRoundHubActive(true);
+        setStage('round_hub');
+        return;
+      }
+      setInitialPassRemainingIds(remainingInitial);
+    }
+
     const nextIndex = (activePlayerIndex + 1) % players.length;
     setActivePlayerIndex(nextIndex);
     setStage('privacy_interstitial');
+  };
+
+  // Abandon the current round without awarding any points
+  const handleEndRoundWithoutPoints = (
+    destination: 'commonality_selection' | 'setup' | 'scoreboard'
+  ) => {
+    setPlayers((prev) =>
+      prev.map((p) => ({
+        ...p,
+        score: p.hasGuessedCorrectly ? Math.max(0, p.score - 1) : p.score,
+        hasGuessedCorrectly: false,
+      }))
+    );
+
+    setInitialPassRemainingIds([]);
+    setRoundHubActive(false);
+    setIsReminderPeek(false);
+    setIsLastTurnRound(false);
+    setLastTurnTriggerPlayerId(null);
+    setLastTurnRemainingPlayerIds([]);
+    setLastTurnWinner(null);
+    setShowEndRoundModal(false);
+    setRoundEndedWithoutPoints(true);
+
+    if (destination === 'commonality_selection') {
+      setSelectedCommonality(null);
+      fetchCandidateCommonalities();
+      setStage('commonality_selection');
+    } else if (destination === 'setup') {
+      setSelectedCommonality(null);
+      fetchCandidateCommonalities();
+      setStage('setup');
+    } else {
+      setStage('scoreboard');
+    }
   };
 
   // Reroll single character without EVER repeating any character that was already seen, assigned, or skipped in this round
@@ -523,10 +822,11 @@ export default function App() {
   };
 
   const activePlayer = players[activePlayerIndex] || players[0];
+  const hasPointsThisRound = players.some((p) => p.hasGuessedCorrectly);
 
   return (
     <div className={`min-h-[100dvh] text-[#f4f1ea] flex flex-col justify-between selection:bg-[#7d221c]/40 selection:text-[#f4f1ea] relative font-sans transition-colors duration-500 ${
-      (stage === 'active_turn' && isLastTurnRound) || stage === 'last_turn_interstitial' 
+      ((stage === 'active_turn' || stage === 'round_hub') && isLastTurnRound) || stage === 'last_turn_interstitial' 
         ? 'bg-medieval-lastturn' 
         : 'bg-medieval-diamonds'
     }`}>
@@ -546,6 +846,7 @@ export default function App() {
             onClearScores={() => {
               setPlayers((prev) => prev.map((p) => ({ ...p, score: 0 })));
               setRoundNumber(1);
+              setPreviousRoundWinnerId(null);
             }}
             onProceedToCommonalities={(finalPlayers) => {
               setPlayers(finalPlayers);
@@ -570,7 +871,9 @@ export default function App() {
                 prefetchRoundTheme(players, c?.id, c?.trait);
               }
             }}
-            onRefreshCandidates={fetchCandidateCommonalities}
+            onRefreshCandidates={() =>
+              fetchCandidateCommonalities(candidateCommonalities.map((c) => c.id))
+            }
             onConfirmAndStart={(chosen) => {
               handleStartRandomRound(players, chosen);
             }}
@@ -606,8 +909,14 @@ export default function App() {
             turnNumber={turnCounter}
             totalPlayers={players.length}
             isLastTurnRound={isLastTurnRound}
+            isReminderPeek={isReminderPeek}
             onUnlock={() => setStage('active_turn')}
             onSkipPlayer={handleSkipPlayer}
+            onBackToHub={() => {
+              setIsReminderPeek(false);
+              setStage('round_hub');
+            }}
+            onRequestEndRound={() => setShowEndRoundModal(true)}
             onOpenRules={() => setShowRules(true)}
             onGoHome={() => setStage('landing')}
           />
@@ -619,10 +928,34 @@ export default function App() {
             theme={activeTheme}
             roundNumber={roundNumber}
             isLastTurnRound={isLastTurnRound}
+            isReminderPeek={isReminderPeek}
             isRerolling={isRerollingCharacter}
             onMissedGuess={() => handleTurnEnd(false)}
             onCorrectGuess={() => handleTurnEnd(true)}
+            onBackToHub={() => {
+              setIsReminderPeek(false);
+              setStage('round_hub');
+            }}
             onRerollCharacter={handleRerollCharacter}
+            onRequestEndRound={() => setShowEndRoundModal(true)}
+            onGoHome={() => setStage('landing')}
+            onOpenRules={() => setShowRules(true)}
+          />
+        )}
+
+        {stage === 'round_hub' && activeTheme && (
+          <RoundHubScreen
+            players={players}
+            roundStartIndex={roundStartIndex}
+            theme={activeTheme}
+            isLastTurnRound={isLastTurnRound}
+            firstSolverId={lastTurnTriggerPlayerId}
+            lastTurnRemainingPlayerIds={lastTurnRemainingPlayerIds}
+            onPeekPlayer={handlePeekPlayerFromHub}
+            onMarkGuessedRight={(idx) => handlePlayerGuessedRight(idx, true)}
+            onMarkFinalTurnMissed={handleHubMarkFinalTurnMissed}
+            onFinishFinalTurn={handleFinishFinalTurn}
+            onRequestEndRound={() => setShowEndRoundModal(true)}
             onGoHome={() => setStage('landing')}
             onOpenRules={() => setShowRules(true)}
           />
@@ -634,7 +967,9 @@ export default function App() {
             theme={activeTheme}
             remainingCount={lastTurnRemainingPlayerIds.length}
             nextPlayerName={activePlayer.name}
-            onContinue={() => setStage('privacy_interstitial')}
+            returnToHub={roundHubActive}
+            onContinue={() => setStage(roundHubActive ? 'round_hub' : 'privacy_interstitial')}
+            onRequestEndRound={() => setShowEndRoundModal(true)}
             onGoHome={() => setStage('landing')}
             onOpenRules={() => setShowRules(true)}
           />
@@ -646,15 +981,22 @@ export default function App() {
             theme={activeTheme}
             roundNumber={roundNumber}
             firstSolverId={lastTurnTriggerPlayerId}
+            roundEndedWithoutPoints={roundEndedWithoutPoints}
             onPlayAgain={() => {
               setRoundNumber((r) => r + 1);
               setSelectedCommonality(null);
               fetchCandidateCommonalities();
               setStage('commonality_selection');
             }}
+            onEditPlayers={() => {
+              setSelectedCommonality(null);
+              fetchCandidateCommonalities();
+              setStage('setup');
+            }}
             onClearScores={() => {
               setPlayers((prev) => prev.map((p) => ({ ...p, score: 0 })));
               setRoundNumber(1);
+              setPreviousRoundWinnerId(null);
             }}
             onGoHome={() => setStage('landing')}
             onOpenRules={() => setShowRules(true)}
@@ -666,6 +1008,16 @@ export default function App() {
       <RulesOverlay
         isOpen={showRules}
         onClose={() => setShowRules(false)}
+      />
+
+      {/* End Round Without Points Modal */}
+      <EndRoundModal
+        isOpen={showEndRoundModal}
+        hasPointsThisRound={hasPointsThisRound}
+        onClose={() => setShowEndRoundModal(false)}
+        onChooseNewCommonality={() => handleEndRoundWithoutPoints('commonality_selection')}
+        onEditPlayers={() => handleEndRoundWithoutPoints('setup')}
+        onViewScores={() => handleEndRoundWithoutPoints('scoreboard')}
       />
 
       {/* Dynamic Latency Tips & Sample Questions Overlay */}

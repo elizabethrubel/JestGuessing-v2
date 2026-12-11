@@ -16,7 +16,7 @@ export const RulesOverlay: React.FC<RulesOverlayProps> = ({ isOpen, onClose }) =
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg bg-[#09120e] border border-[#f4efe4]/55 p-6 sm:p-9 space-y-6 text-[#f4efe4] relative max-h-[90vh] overflow-y-auto shadow-2xl"
+        className="w-full max-w-lg bg-[#09120e] border border-[#f4efe4]/45 rounded-3xl p-6 sm:p-9 space-y-6 text-[#f4efe4] relative max-h-[90vh] overflow-y-auto shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -34,7 +34,7 @@ export const RulesOverlay: React.FC<RulesOverlayProps> = ({ isOpen, onClose }) =
             id="close-rules-btn"
             type="button"
             onClick={onClose}
-            className="p-2 text-[#f4efe4]/65 hover:text-[#b9bfff] transition-colors cursor-pointer text-sm uppercase tracking-widest"
+            className="m3-icon-btn w-9 h-9 text-sm"
             aria-label="Close rules"
           >
             ✕
@@ -68,7 +68,7 @@ export const RulesOverlay: React.FC<RulesOverlayProps> = ({ isOpen, onClose }) =
                 ONE QUESTION &amp; ONE GUESS
               </h3>
               <p className="font-serif-editorial text-lg leading-snug text-[#f4efe4]/85">
-                On your turn, ask the table a single Yes/No question—remembering that all characters share the round’s secret bond—then venture one guess.
+                On your turn, ask the table a single Yes/No question—remembering that all characters share the round’s secret bond—then venture one guess. Once everyone’s character has been shown, set the phone down on the Live Table screen to play freely, peek as a reminder, or award +1 when someone guesses right.
               </p>
             </div>
           </div>
@@ -95,9 +95,10 @@ export const RulesOverlay: React.FC<RulesOverlayProps> = ({ isOpen, onClose }) =
           id="got-it-rules-btn"
           type="button"
           onClick={onClose}
-          className="w-full min-h-[48px] py-3.5 border border-[#f4efe4] bg-[#f4efe4] hover:bg-[#b9bfff] hover:border-[#b9bfff] text-[#09120e] font-semibold text-xs uppercase tracking-[0.2em] transition-all cursor-pointer text-center"
+          className="m3-btn m3-btn-filled w-full"
         >
-          ENTER THE JEST →
+          <span>Enter the Jest</span>
+          <span aria-hidden="true">→</span>
         </button>
       </div>
     </div>

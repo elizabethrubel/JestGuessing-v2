@@ -10,10 +10,13 @@ interface ActiveTurnScreenProps {
   theme: ThemePack;
   roundNumber?: number;
   isLastTurnRound: boolean;
+  isReminderPeek?: boolean;
   isRerolling?: boolean;
   onMissedGuess: () => void;
   onCorrectGuess: () => void;
+  onBackToHub?: () => void;
   onRerollCharacter: () => void;
+  onRequestEndRound?: () => void;
   onGoHome: () => void;
   onOpenRules: () => void;
 }
@@ -23,10 +26,13 @@ export const ActiveTurnScreen: React.FC<ActiveTurnScreenProps> = ({
   theme,
   roundNumber = 1,
   isLastTurnRound,
+  isReminderPeek = false,
   isRerolling = false,
   onMissedGuess,
   onCorrectGuess,
+  onBackToHub,
   onRerollCharacter,
+  onRequestEndRound,
   onGoHome,
   onOpenRules,
 }) => {
@@ -35,7 +41,11 @@ export const ActiveTurnScreen: React.FC<ActiveTurnScreenProps> = ({
   const handleMissed = () => {
     triggerHaptic(30);
     playPassTone();
-    onMissedGuess();
+    if (isReminderPeek && onBackToHub) {
+      onBackToHub();
+    } else {
+      onMissedGuess();
+    }
   };
 
   const handleCorrect = () => {
@@ -68,16 +78,19 @@ export const ActiveTurnScreen: React.FC<ActiveTurnScreenProps> = ({
       <TopNavBar
         onGoHome={onGoHome}
         onOpenRules={onOpenRules}
+        onRequestEndRound={onRequestEndRound}
         theme={theme}
         isLastTurnRound={isLastTurnRound}
       />
 
       {/* Main Focus: Huge Across-the-Table Character Name with Shepherd Star Motif */}
-      <div className="my-auto py-4 sm:py-8 flex flex-col items-center justify-center w-full max-w-5xl mx-auto space-y-3 sm:space-y-4 relative z-10">
+      <div className="my-auto py-3 sm:py-6 flex flex-col items-center justify-center w-full max-w-5xl mx-auto space-y-3 sm:space-y-4 relative z-10">
         <div className="inline-flex items-center justify-center gap-2.5">
           <ShepherdStar size={16} variant="tilted" className="text-[#b9bfff]" />
           <span className="text-xs sm:text-sm font-medium tracking-[0.26em] text-[#b9bfff] uppercase">
-            {player.name}’S SECRET IDENTITY
+            {isReminderPeek
+              ? `REMINDER · ${player.name}’S CHARACTER`
+              : `${player.name}’S SECRET IDENTITY`}
           </span>
           <ShepherdStar size={16} variant="asymmetric" className="text-[#b9bfff]" />
         </div>
@@ -103,45 +116,60 @@ export const ActiveTurnScreen: React.FC<ActiveTurnScreenProps> = ({
             type="button"
             disabled={isRerolling}
             onClick={onRerollCharacter}
-            className="min-h-[38px] py-1.5 px-4 border border-[#f4efe4]/35 hover:border-[#b9bfff] text-[#f4efe4]/75 hover:text-[#b9bfff] inline-flex items-center space-x-2 text-xs uppercase tracking-[0.18em] transition-colors cursor-pointer disabled:opacity-50"
+            className="m3-btn m3-btn-sm m3-btn-outlined"
           >
             {isRerolling ? (
               <>
                 <Loader2 className="w-3.5 h-3.5 animate-spin text-[#b9bfff]" />
-                <span>SHUFFLING CHARACTER...</span>
+                <span>Shuffling character...</span>
               </>
             ) : (
               <>
                 <ShepherdStar size={12} className="text-[#b9bfff]" />
-                <span>↻ SHUFFLE CHARACTER</span>
+                <span>↻ Shuffle character</span>
               </>
             )}
           </button>
         </div>
       </div>
 
-      {/* Bottom Action Zone: Transparent background */}
-      <div className="w-full shrink-0 z-30 pb-safe pb-3 sm:pb-4 pt-2">
-        <div className="max-w-md sm:max-w-xl lg:max-w-2xl mx-auto">
-          <div className="grid grid-cols-2 gap-3.5 sm:gap-6">
+      {/* Bottom Action Zone: Unambiguous guessing question so new players never tap "+1" just to dismiss */}
+      <div className="w-full shrink-0 z-30 pb-safe pb-3 sm:pb-4 pt-1">
+        <div className="max-w-md sm:max-w-xl lg:max-w-2xl mx-auto flex flex-col items-center space-y-2.5">
+          <p className="text-xs sm:text-sm font-medium text-[#f4efe4]/75 tracking-[0.02em]">
+            Did {player.name} guess their character?
+          </p>
+
+          <div className="w-full grid grid-cols-2 gap-3 sm:gap-4">
             <button
               id="missed-turn-btn"
               type="button"
               onClick={handleMissed}
-              className="min-h-[54px] py-4 px-5 border border-[#e03a28]/85 bg-transparent hover:bg-[#e03a28] text-[#f4efe4] font-medium text-xs sm:text-[13px] uppercase tracking-[0.2em] active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center"
+              className="m3-btn m3-btn-surface min-h-[52px] px-3 sm:px-6 text-[13px] sm:text-[15px]"
             >
-              ✕ MISSED
+              {isReminderPeek ? '← Back to table' : 'No · Next turn →'}
             </button>
 
             <button
               id="got-it-turn-btn"
               type="button"
               onClick={handleCorrect}
-              className="min-h-[54px] py-4 px-5 border border-[#f4efe4] bg-[#f4efe4] hover:bg-[#b9bfff] hover:border-[#b9bfff] text-[#09120e] font-semibold text-xs sm:text-[13px] uppercase tracking-[0.2em] active:scale-[0.99] transition-all cursor-pointer flex items-center justify-center"
+              className="m3-btn m3-btn-tonal min-h-[52px] px-3 sm:px-6 text-[13px] sm:text-[15px]"
             >
-              GOT IT! →
+              ✓ Yes · +1 pt
             </button>
           </div>
+
+          {onRequestEndRound && (
+            <button
+              id="active-turn-end-round-btn"
+              type="button"
+              onClick={onRequestEndRound}
+              className="m3-btn m3-btn-text-danger"
+            >
+              End round (no points)
+            </button>
+          )}
         </div>
       </div>
     </div>

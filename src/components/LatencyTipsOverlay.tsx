@@ -100,7 +100,7 @@ export const LatencyTipsOverlay: React.FC<LatencyTipsOverlayProps> = ({
         <img
           src="/assets/jester-goose.png"
           alt=""
-          className="w-40 sm:w-48 h-auto object-contain opacity-90 drop-shadow-[0_12px_24px_rgba(0,0,0,0.5)]"
+          className="w-56 sm:w-72 max-h-[32dvh] h-auto object-contain opacity-90 drop-shadow-[0_12px_24px_rgba(0,0,0,0.5)]"
         />
         <span className="text-xs uppercase tracking-[0.25em] text-[#b9bfff]">
           PREPARING THE COURT

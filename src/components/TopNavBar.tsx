@@ -5,6 +5,7 @@ import { ShepherdStar } from './ShepherdStar';
 interface TopNavBarProps {
   onGoHome?: () => void;
   onOpenRules: () => void;
+  onRequestEndRound?: () => void;
   theme?: ThemePack | null;
   isLastTurnRound?: boolean;
   centerContent?: React.ReactNode;
@@ -14,6 +15,7 @@ interface TopNavBarProps {
 export const TopNavBar: React.FC<TopNavBarProps> = ({
   onGoHome,
   onOpenRules,
+  onRequestEndRound,
   theme,
   isLastTurnRound,
   centerContent,
@@ -27,7 +29,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
         className="w-full max-w-6xl mx-auto flex items-center justify-between py-3.5 sm:py-5 px-2 sm:px-4 shrink-0 z-30 select-none"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Left: Home / Brand Link with spacious mobile sizing */}
+        {/* Left: Home / Brand Link with M3 pill hover state */}
         <div className="flex items-center justify-start flex-1 min-w-0">
           {onGoHome ? (
             <button
@@ -36,25 +38,25 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
               onClick={onGoHome}
               title="Return home"
               aria-label="Return home"
-              className="py-2 pr-3 text-xs sm:text-[13px] font-medium uppercase tracking-[0.16em] text-[#f4efe4]/85 hover:text-[#b9bfff] active:opacity-70 transition-colors cursor-pointer text-left"
+              className="m3-btn m3-btn-text min-h-[36px] px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium text-[#f4efe4]/85"
             >
-              <span className="sm:hidden">HOME</span>
-              <span className="hidden sm:inline">JEST.GUESSING</span>
+              <span className="sm:hidden">Home</span>
+              <span className="hidden sm:inline">Jest Guessing</span>
             </button>
           ) : (
-            <span className="py-2 pr-3 text-xs sm:text-[13px] font-medium uppercase tracking-[0.16em] text-[#f4efe4]/85">
-              JEST.GUESSING
+            <span className="py-1.5 px-2.5 text-xs sm:text-sm font-medium text-[#f4efe4]/85">
+              Jest Guessing
             </span>
           )}
         </div>
 
         {/* Center: Shared 7-Pointed Shepherd Star Motif */}
-        <div className="flex items-center justify-center px-3 shrink-0">
+        <div className="flex items-center justify-center px-1.5 sm:px-3 shrink-0">
           {isLastTurnRound ? (
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.2em] text-[#e03a28] animate-pulse">
-              <ShepherdStar size={14} className="text-[#e03a28]" />
+            <span className="inline-flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-semibold uppercase tracking-[0.12em] sm:tracking-[0.2em] text-[#e03a28] animate-pulse whitespace-nowrap">
+              <ShepherdStar size={14} className="text-[#e03a28] hidden sm:inline-block" />
               <span>FINAL TURN</span>
-              <ShepherdStar size={14} variant="tilted" className="text-[#e03a28]" />
+              <ShepherdStar size={14} variant="tilted" className="text-[#e03a28] hidden sm:inline-block" />
             </span>
           ) : centerContent ? (
             centerContent
@@ -63,9 +65,9 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
               type="button"
               onClick={theme ? () => setShowThemeModal(true) : onGoHome}
               title={theme ? 'View round commonality' : 'Jest Guessing'}
-              className={`p-1.5 text-[#b9bfff] transition-transform duration-300 flex items-center gap-1 ${
+              className={`rounded-full p-2 text-[#b9bfff] transition-all duration-200 flex items-center gap-1 ${
                 theme || onGoHome
-                  ? 'hover:text-[#f4efe4] hover:scale-110 cursor-pointer'
+                  ? 'hover:bg-[#b9bfff]/12 hover:text-[#f4efe4] hover:scale-105 cursor-pointer'
                   : 'cursor-default'
               }`}
             >
@@ -77,7 +79,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
         </div>
 
         {/* Right: Corner-Pinned Theme & Rules Links */}
-        <div className="flex items-center justify-end space-x-5 sm:space-x-6 flex-1 min-w-0">
+        <div className="flex items-center justify-end space-x-1 sm:space-x-2 flex-1 min-w-0">
           {theme && (
             <button
               id="top-nav-theme-btn"
@@ -85,9 +87,9 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
               onClick={() => setShowThemeModal(true)}
               title="View round theme"
               aria-label="View round theme"
-              className="py-2 px-1 text-xs sm:text-[13px] font-medium uppercase tracking-[0.16em] text-[#b9bfff] hover:text-[#f4efe4] transition-colors cursor-pointer"
+              className="m3-btn m3-btn-text min-h-[36px] px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium text-[#b9bfff]"
             >
-              DECREE
+              Decree
             </button>
           )}
 
@@ -98,9 +100,9 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
               onClick={onOpenRules}
               title="How to play"
               aria-label="How to play"
-              className="py-2 pl-1 text-xs sm:text-[13px] font-medium uppercase tracking-[0.16em] text-[#f4efe4]/85 hover:text-[#b9bfff] transition-colors cursor-pointer text-right"
+              className="m3-btn m3-btn-text min-h-[36px] px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-medium text-[#f4efe4]/85"
             >
-              RULES
+              Rules
             </button>
           ) : (
             <div className="w-12" />
@@ -119,7 +121,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
           }}
         >
           <div
-            className="w-full max-w-md bg-[#09120e] border border-[#f4efe4]/50 p-7 sm:p-9 space-y-5 text-center shadow-2xl relative"
+            className="w-full max-w-md bg-[#09120e] border border-[#f4efe4]/45 rounded-3xl p-7 sm:p-9 space-y-5 text-center shadow-2xl relative"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-[#f4efe4]/20 pb-3">
@@ -130,7 +132,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
               <button
                 type="button"
                 onClick={() => setShowThemeModal(false)}
-                className="p-2 text-[#f4efe4]/70 hover:text-[#f4efe4] transition-colors cursor-pointer text-xs uppercase tracking-widest"
+                className="m3-icon-btn w-9 h-9 text-sm"
                 aria-label="Close theme modal"
               >
                 ✕
@@ -141,7 +143,7 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
               <img
                 src="/assets/illus-owl-scholar.png"
                 alt="Medieval woodblock owl scholar with spectacles holding a royal decree scroll surrounded by 7-pointed stars"
-                className="w-28 sm:w-32 h-auto object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.5)]"
+                className="w-44 sm:w-52 max-h-[28dvh] h-auto object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.5)]"
               />
               <h2 className="text-4xl sm:text-5xl font-jacquard text-[#f4efe4] leading-snug">
                 {theme.name}
@@ -151,13 +153,29 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setShowThemeModal(false)}
-              className="w-full min-h-[48px] py-3.5 border border-[#f4efe4] bg-[#f4efe4] text-[#09120e] hover:bg-[#b9bfff] hover:border-[#b9bfff] font-semibold text-xs uppercase tracking-[0.2em] transition-colors cursor-pointer"
-            >
-              RETURN TO COURT
-            </button>
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                onClick={() => setShowThemeModal(false)}
+                className="m3-btn m3-btn-filled w-full"
+              >
+                Return to Court
+              </button>
+
+              {onRequestEndRound && (
+                <button
+                  id="decree-modal-end-round-btn"
+                  type="button"
+                  onClick={() => {
+                    setShowThemeModal(false);
+                    onRequestEndRound();
+                  }}
+                  className="m3-btn m3-btn-sm m3-btn-danger-outlined w-full"
+                >
+                  End round (no points)
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}

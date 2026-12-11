@@ -8,7 +8,9 @@ interface ScoreboardScreenProps {
   theme: ThemePack;
   roundNumber: number;
   firstSolverId: string | null;
+  roundEndedWithoutPoints?: boolean;
   onPlayAgain: () => void;
+  onEditPlayers?: () => void;
   onClearScores: () => void;
   onGoHome: () => void;
   onOpenRules: () => void;
@@ -18,7 +20,9 @@ export const ScoreboardScreen: React.FC<ScoreboardScreenProps> = ({
   players,
   theme,
   firstSolverId,
+  roundEndedWithoutPoints = false,
   onPlayAgain,
+  onEditPlayers,
   onClearScores,
   onGoHome,
   onOpenRules,
@@ -29,22 +33,31 @@ export const ScoreboardScreen: React.FC<ScoreboardScreenProps> = ({
   return (
     <div
       id="scoreboard-screen"
-      className="w-full max-w-6xl mx-auto flex-1 flex flex-col justify-between py-2.5 sm:py-6 px-5 sm:px-10 select-none h-[100dvh] overflow-hidden"
+      className="w-full max-w-6xl mx-auto flex-1 flex flex-col justify-between py-2 sm:py-4 px-5 sm:px-10 select-none h-[100dvh] overflow-hidden"
     >
       <TopNavBar onGoHome={onGoHome} onOpenRules={onOpenRules} />
 
       {/* Main Content: 2-Column Editorial Spread on Desktop, Clean Vertical Ledger on Mobile */}
-      <div className="my-auto py-1 sm:py-6 flex-1 flex flex-col min-h-0 lg:grid lg:grid-cols-12 lg:gap-12 lg:items-center w-full">
+      <div className="my-auto py-1 sm:py-3 flex-1 flex flex-col min-h-0 lg:grid lg:grid-cols-12 lg:gap-12 lg:items-center w-full">
         {/* Left Header + Champion Cat Riding Snail Woodblock Illustration */}
         <div className="lg:col-span-5 text-center lg:text-left space-y-1.5 sm:space-y-3 mb-3 lg:mb-0 shrink-0 flex flex-col items-center lg:items-start">
           <img
             src="/assets/illus-snail-cat.png"
             alt="Medieval folk woodblock of a triumphant jester cat riding a giant ornate snail holding a trophy goblet and keys surrounded by 7-pointed periwinkle stars"
-            className="w-28 xs:w-32 sm:w-40 lg:w-56 h-auto object-contain drop-shadow-[0_12px_24px_rgba(0,0,0,0.55)] mb-1 lg:mb-2 pointer-events-none"
+            className="w-44 xs:w-48 sm:w-56 lg:w-72 xl:w-80 max-h-[25dvh] sm:max-h-[30dvh] lg:max-h-[38dvh] h-auto object-contain drop-shadow-[0_12px_24px_rgba(0,0,0,0.55)] mb-1 lg:mb-2 pointer-events-none"
           />
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.22em] text-[#b9bfff]">
-            <ShepherdStar size={14} className="text-[#b9bfff]" />
-            <span>THE COURT STANDINGS</span>
+          <span
+            className={`inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.22em] ${
+              roundEndedWithoutPoints ? 'text-[#e03a28]' : 'text-[#b9bfff]'
+            }`}
+          >
+            <ShepherdStar
+              size={14}
+              className={roundEndedWithoutPoints ? 'text-[#e03a28]' : 'text-[#b9bfff]'}
+            />
+            <span>
+              {roundEndedWithoutPoints ? 'ROUND ENDED · NO POINTS AWARDED' : 'THE COURT STANDINGS'}
+            </span>
           </span>
           <h1 className="text-5xl xs:text-6xl sm:text-7xl lg:text-8xl font-jacquard text-[#f4efe4] leading-[0.92]">
             Scores
@@ -85,7 +98,7 @@ export const ScoreboardScreen: React.FC<ScoreboardScreenProps> = ({
                         {isLeader && (
                           <ShepherdStar size={16} className="text-[#b9bfff] shrink-0" title="Court Leader" />
                         )}
-                        {player.id === firstSolverId && (
+                        {!roundEndedWithoutPoints && player.id === firstSolverId && (
                           <span className="inline-flex items-center gap-1 text-[11px] font-medium uppercase tracking-widest text-[#f4efe4] bg-[#e03a28] px-2 py-0.5 shrink-0">
                             <ShepherdStar size={11} className="text-[#f4efe4]" />
                             <span>GUESSED FIRST</span>
@@ -97,14 +110,16 @@ export const ScoreboardScreen: React.FC<ScoreboardScreenProps> = ({
                         <p className="font-serif-editorial italic text-base sm:text-lg text-[#f4efe4]/75 truncate mt-0.5">
                           {player.assignedCharacter.name}
                           {player.assignedCharacter.origin ? ` — ${player.assignedCharacter.origin}` : ''}
-                          {solvedThisRound ? (
-                            <span className="not-italic text-xs uppercase tracking-widest text-[#b9bfff] ml-2">
-                              ✓ GOT IT
-                            </span>
-                          ) : (
-                            <span className="not-italic text-xs uppercase tracking-widest text-[#f4efe4]/40 ml-2">
-                              MISSED
-                            </span>
+                          {!roundEndedWithoutPoints && (
+                            solvedThisRound ? (
+                              <span className="not-italic text-xs uppercase tracking-widest text-[#b9bfff] ml-2">
+                                ✓ GOT IT
+                              </span>
+                            ) : (
+                              <span className="not-italic text-xs uppercase tracking-widest text-[#f4efe4]/40 ml-2">
+                                MISSED
+                              </span>
+                            )
                           )}
                         </p>
                       )}
@@ -127,26 +142,40 @@ export const ScoreboardScreen: React.FC<ScoreboardScreenProps> = ({
         </div>
       </div>
 
-      {/* Bottom Action Bar: Transparent background + Clear Scores ability */}
+      {/* Bottom Action Bar: Transparent background + Clear Scores & Edit Players abilities */}
       <div className="w-full shrink-0 z-30 pb-safe pb-3 sm:pb-4 pt-2">
         <div className="max-w-md sm:max-w-xl lg:max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2.5 sm:gap-4">
-          <button
-            id="scoreboard-clear-scores-btn"
-            type="button"
-            disabled={!hasAnyScore}
-            onClick={onClearScores}
-            className="w-full sm:w-auto min-h-[46px] sm:min-h-[52px] py-3 sm:py-4 px-5 border border-[#f4efe4]/40 hover:border-[#e03a28] text-[#f4efe4]/75 hover:text-[#e03a28] disabled:opacity-30 disabled:pointer-events-none text-xs sm:text-[13px] font-medium uppercase tracking-[0.18em] transition-all cursor-pointer text-center order-2 sm:order-1"
-          >
-            CLEAR SCORES
-          </button>
+          <div className="w-full sm:w-auto grid grid-cols-2 sm:flex items-center gap-2.5 sm:gap-3 order-2 sm:order-1">
+            {onEditPlayers && (
+              <button
+                id="scoreboard-edit-players-btn"
+                type="button"
+                onClick={onEditPlayers}
+                className="m3-btn m3-btn-sm sm:min-h-[48px] m3-btn-outlined"
+              >
+                Edit Players
+              </button>
+            )}
+
+            <button
+              id="scoreboard-clear-scores-btn"
+              type="button"
+              disabled={!hasAnyScore}
+              onClick={onClearScores}
+              className="m3-btn m3-btn-sm sm:min-h-[48px] m3-btn-danger-outlined"
+            >
+              Clear Scores
+            </button>
+          </div>
 
           <button
             id="scoreboard-play-again-btn"
             type="button"
             onClick={onPlayAgain}
-            className="w-full sm:w-auto sm:min-w-[280px] min-h-[50px] sm:min-h-[52px] py-3.5 sm:py-4 px-6 border border-[#f4efe4] bg-[#f4efe4] hover:bg-[#b9bfff] hover:border-[#b9bfff] active:scale-[0.99] text-[#09120e] font-semibold text-xs sm:text-[13px] uppercase tracking-[0.2em] transition-all cursor-pointer text-center order-1 sm:order-2"
+            className="m3-btn m3-btn-filled w-full sm:w-auto sm:min-w-[240px] min-h-[52px] order-1 sm:order-2"
           >
-            START NEXT ROUND →
+            <span>Start Next Round</span>
+            <span aria-hidden="true">→</span>
           </button>
         </div>
       </div>

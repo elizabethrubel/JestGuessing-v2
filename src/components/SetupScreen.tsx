@@ -221,7 +221,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                 id="setup-clear-scores-btn-desktop"
                 type="button"
                 onClick={onClearScores}
-                className="text-[11px] uppercase tracking-[0.18em] text-[#f4efe4]/60 hover:text-[#e03a28] border border-[#f4efe4]/25 hover:border-[#e03a28] px-3 py-1 transition-colors cursor-pointer"
+                className="m3-btn m3-btn-xs m3-btn-danger-outlined"
               >
                 Clear scores
               </button>
@@ -233,7 +233,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
             <img
               src="/assets/illus-shepherd-scribe.png"
               alt="Medieval folk woodblock of a German Shepherd jester scribe holding a scroll and quill surrounded by 7-pointed stars"
-              className="w-52 h-auto opacity-95 drop-shadow-[0_12px_24px_rgba(0,0,0,0.55)]"
+              className="w-72 xl:w-80 max-h-[36dvh] h-auto object-contain opacity-95 drop-shadow-[0_12px_24px_rgba(0,0,0,0.55)]"
             />
           </div>
         </div>
@@ -250,7 +250,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                 <img
                   src="/assets/illus-shepherd-scribe.png"
                   alt="German Shepherd jester scribe holding a scroll and quill"
-                  className="w-24 xs:w-28 h-auto object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.5)] mb-0.5"
+                  className="w-40 xs:w-44 sm:w-48 max-h-[24dvh] h-auto object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.5)] mb-0.5"
                 />
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.22em] text-[#b9bfff]">
                   <MedievalIcon name="star" size={12} className="text-[#b9bfff]" />
@@ -269,7 +269,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                       id="setup-clear-scores-btn"
                       type="button"
                       onClick={onClearScores}
-                      className="text-[11px] uppercase tracking-[0.18em] text-[#f4efe4]/60 hover:text-[#e03a28] border border-[#f4efe4]/25 hover:border-[#e03a28] px-3 py-1 transition-colors cursor-pointer"
+                      className="m3-btn m3-btn-xs m3-btn-danger-outlined"
                     >
                       Clear scores
                     </button>
@@ -324,7 +324,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                     />
 
                     {player.score > 0 && (
-                      <span className="text-xs font-medium uppercase tracking-widest text-[#b9bfff] border border-[#b9bfff]/40 px-2.5 py-0.5 shrink-0 ml-2">
+                      <span className="text-xs font-medium uppercase tracking-widest text-[#b9bfff] border border-[#b9bfff]/40 rounded-full px-2.5 py-0.5 shrink-0 ml-2">
                         {player.score} {player.score === 1 ? 'PT' : 'PTS'}
                       </span>
                     )}
@@ -335,7 +335,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                     id={`remove-player-${player.id}`}
                     type="button"
                     onClick={() => handleRemovePlayer(player.id)}
-                    className="p-2 text-[#f4efe4]/45 hover:text-[#e03a28] transition-colors cursor-pointer shrink-0 ml-2"
+                    className="m3-icon-btn hover:text-[#ffb4ab] hover:bg-[#e03a28]/15 shrink-0 ml-1"
                     title="Remove player"
                     aria-label={`Remove ${player.name}`}
                   >
@@ -380,8 +380,9 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                   <button
                     type="button"
                     onClick={() => setDraftName('')}
-                    className="p-2 text-[#f4efe4]/50 hover:text-[#f4efe4] transition-colors cursor-pointer shrink-0 ml-2"
+                    className="m3-icon-btn shrink-0 ml-1"
                     title="Clear"
+                    aria-label="Clear name"
                   >
                     <MedievalIcon name="close" className="text-xs" />
                   </button>
@@ -426,13 +427,14 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
 
       {/* Bottom Action Zone: Transparent background, always visible right below the input */}
       <div className="w-full shrink-0 z-30 pb-safe pb-3 sm:pb-4 pt-2">
-        <div className="max-w-lg lg:max-w-6xl mx-auto flex items-center justify-between gap-3.5 sm:gap-6">
+        <div className="max-w-lg lg:max-w-6xl mx-auto flex items-center justify-between gap-3 sm:gap-6">
           <button
             type="button"
             onClick={onBackToLanding}
-            className="min-h-[48px] sm:min-h-[50px] py-3 sm:py-3.5 px-5 border border-[#f4efe4]/45 hover:border-[#f4efe4] text-[#f4efe4]/80 hover:text-[#f4efe4] text-xs sm:text-[13px] font-medium uppercase tracking-[0.16em] transition-all cursor-pointer shrink-0"
+            className="m3-btn m3-btn-outlined shrink-0"
           >
-            ← BACK
+            <span aria-hidden="true">←</span>
+            <span>Back</span>
           </button>
 
           <button
@@ -440,9 +442,10 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
             type="button"
             disabled={!canProceed}
             onClick={handleProceed}
-            className="flex-1 sm:flex-initial sm:min-w-[260px] min-h-[48px] sm:min-h-[50px] py-3 sm:py-3.5 px-6 border border-[#f4efe4] bg-[#f4efe4] text-[#09120e] hover:bg-[#b9bfff] hover:border-[#b9bfff] active:scale-[0.99] disabled:opacity-30 disabled:cursor-not-allowed text-xs sm:text-[13px] font-semibold uppercase tracking-[0.18em] transition-all cursor-pointer text-center"
+            className="m3-btn m3-btn-filled flex-1 sm:flex-initial sm:min-w-[240px]"
           >
-            CHOOSE COMMONALITY →
+            <span>Choose Commonality</span>
+            <span aria-hidden="true">→</span>
           </button>
         </div>
       </div>
