@@ -39,7 +39,7 @@ export const PrivacyInterstitialScreen: React.FC<PrivacyInterstitialScreenProps>
     setIsArmed(false);
     const timer = window.setTimeout(() => {
       setIsArmed(true);
-    }, 450);
+    }, 200);
     return () => window.clearTimeout(timer);
   }, [activePlayer.id, turnNumber, isReminderPeek]);
 

@@ -2,7 +2,7 @@
 import express from "express";
 import path from "path";
 import fs from "fs";
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import dotenv from "dotenv";
 
 // src/data/verifiedCharacterSets.ts
@@ -1874,42 +1874,58 @@ function findVerifiedCategoryForTrait(trait, commonalityId) {
   }
   return null;
 }
-var geminiCallQueue = Promise.resolve();
-function runGeminiQueued(task) {
-  const next = geminiCallQueue.then(task, task);
-  geminiCallQueue = next.then(() => {
-  }, () => {
+function withTimeout(promise, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`Gemini timeout after ${timeoutMs}ms`)), timeoutMs);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
   });
-  return next;
 }
 async function callGeminiSafe(ai, prompt, config = { responseMimeType: "application/json" }) {
-  return runGeminiQueued(async () => {
-    const models = ["gemini-3.8-flash", "gemini-3.1-flash-lite"];
-    for (const model of models) {
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          const response = await ai.models.generateContent({
+  const modelConfigs = [
+    { model: "gemini-3.5-flash-lite", thinkingLevel: ThinkingLevel.MINIMAL },
+    { model: "gemini-3.8-flash", thinkingLevel: ThinkingLevel.LOW },
+    { model: "gemini-3.1-flash-lite", thinkingLevel: ThinkingLevel.MINIMAL }
+  ];
+  for (const { model, thinkingLevel } of modelConfigs) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const response = await withTimeout(
+          ai.models.generateContent({
             model,
             contents: prompt,
-            config
-          });
-          const text = response.text?.trim();
-          if (text) return text;
-        } catch (err) {
-          const msg = String(err?.message || "");
-          const isTemporary = err?.status === 503 || err?.status === 429 || msg.includes("503") || msg.includes("high demand") || msg.includes("RESOURCE_EXHAUSTED");
-          if (isTemporary && attempt === 0) {
-            await new Promise((r) => setTimeout(r, 800 + Math.random() * 400));
-            continue;
-          }
-          break;
+            config: {
+              ...config,
+              thinkingConfig: { thinkingLevel }
+            }
+          }),
+          6500
+        );
+        const text = response.text?.trim();
+        if (text) return text;
+      } catch (err) {
+        const msg = String(err?.message || "");
+        const isTemporary = err?.status === 503 || err?.status === 429 || msg.includes("503") || msg.includes("high demand") || msg.includes("RESOURCE_EXHAUSTED");
+        if (isTemporary && attempt === 0) {
+          await new Promise((r) => setTimeout(r, 350 + Math.random() * 250));
+          continue;
         }
+        break;
       }
     }
-    return null;
-  });
+  }
+  return null;
 }
 var themeCache = /* @__PURE__ */ new Map();
+var inFlightThemeGenerations = /* @__PURE__ */ new Map();
 async function generateRoundTheme(playerCount = 4, excludeIds = [], specificCommonalityId, specificTrait) {
   let selectedCommonality;
   if (specificCommonalityId) {
@@ -1928,16 +1944,18 @@ async function generateRoundTheme(playerCount = 4, excludeIds = [], specificComm
   const cacheKey = `comm-${selectedCommonality.id || selectedCommonality.trait}`;
   if (themeCache.has(cacheKey)) {
     const cached = themeCache.get(cacheKey);
-    const shuffledChars = shuffleArray(cached.characters);
-    return {
-      ...cached,
-      id: `commonality-${selectedCommonality.id}-${Date.now()}`,
-      characters: shuffledChars
-    };
+    if (cached.characters.length >= Math.max(playerCount, 4)) {
+      const shuffledChars = shuffleArray(cached.characters);
+      return {
+        ...cached,
+        id: `commonality-${selectedCommonality.id}-${Date.now()}`,
+        characters: shuffledChars
+      };
+    }
   }
   const verifiedCat = findVerifiedCategoryForTrait(selectedCommonality.trait, selectedCommonality.id);
   const themeName = formatThemeName(selectedCommonality.trait);
-  if (verifiedCat && verifiedCat.characters.length >= Math.max(playerCount * 2, 8)) {
+  if (verifiedCat && verifiedCat.characters.length >= Math.max(playerCount + 2, 6)) {
     const verifiedChars = shuffleArray(verifiedCat.characters).map((c) => ({
       name: c.name,
       origin: c.origin,
@@ -1954,103 +1972,99 @@ async function generateRoundTheme(playerCount = 4, excludeIds = [], specificComm
     themeCache.set(cacheKey, resultTheme);
     return resultTheme;
   }
-  const ai = getAI();
-  if (ai) {
-    const targetCount = 12;
-    const verifiedExamples = verifiedCat ? `Verified Canonical Matches for reference: ${verifiedCat.characters.slice(0, 6).map((c) => c.name).join(", ")}` : "";
-    const prompt = `You are a strict trivia and pop culture verifier for the party game "Jest Guessing".
-Round Commonality Trait: "${selectedCommonality.trait}"
-Theme Title: "${themeName}"
-
-CRITICAL ACCURACY REQUIREMENT:
-Every single character MUST strictly, canonically, and undeniably possess this exact commonality trait: "${selectedCommonality.trait}".
-Do NOT include characters who do not possess this trait (e.g. if the trait is wearing glasses/spectacles/goggles, characters like Mushu, Kramer, Batman, or Mario do NOT wear glasses and must NEVER be included).
-${verifiedExamples}
-
-INSTRUCTIONS:
-1. Provide ${targetCount} famous, widely recognizable characters from movies, TV, literature, gaming, animation, or history who strictly possess this trait.
-2. For each character, provide "traitVerification": concise 1-sentence confirmation of how they satisfy the trait (max 10 words).
-3. Provide recognized "name", "origin" (where they are from), and exact English Wikipedia "wikiSlug".
-
-Return ONLY a JSON object:
-{
-  "name": "${themeName}",
-  "characters": [
-    {
-      "name": "Full Character Name",
-      "origin": "Franchise or Universe",
-      "wikiSlug": "Wikipedia_Article_Slug",
-      "hint": "Subtle clue (max 10 words)",
-      "traitVerification": "Concisely how they satisfy the trait"
-    }
-  ]
-}`;
-    const text = await callGeminiSafe(ai, prompt);
-    if (text) {
-      try {
-        const cleaned = text.replace(/^\`\`\`json\s*/i, "").replace(/\`\`\`$/i, "").trim();
-        const parsed = JSON.parse(cleaned);
-        if (parsed.characters && Array.isArray(parsed.characters) && parsed.characters.length >= 4) {
-          const seenNames = /* @__PURE__ */ new Set();
-          const mergedChars = [];
-          if (verifiedCat) {
-            for (const c of verifiedCat.characters) {
-              seenNames.add(c.name.toLowerCase());
-              mergedChars.push({
-                name: c.name,
-                origin: c.origin,
-                wikiSlug: c.wikiSlug,
-                hint: c.hint,
-                imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(c.wikiSlug)}?width=400`
-              });
+  const existingGeneration = inFlightThemeGenerations.get(cacheKey);
+  if (existingGeneration) {
+    const shared = await existingGeneration;
+    return {
+      ...shared,
+      id: `commonality-${selectedCommonality.id}-${Date.now()}`,
+      characters: shuffleArray(shared.characters)
+    };
+  }
+  const generationPromise = (async () => {
+    const ai = getAI();
+    if (ai) {
+      const targetCount = Math.min(Math.max(playerCount + 3, 8), 12);
+      const verifiedExamples = verifiedCat ? `Examples: ${verifiedCat.characters.slice(0, 4).map((c) => c.name).join(", ")}.
+` : "";
+      const prompt = `Party game "Jest Guessing". Trait: "${selectedCommonality.trait}".
+${verifiedExamples}List ${targetCount} famous, widely recognizable characters (movies, TV, books, games, history) who STRICTLY and canonically have this exact trait. Never include characters who do not clearly match.
+Return ONLY JSON: {"characters":[{"name":"Character Name","origin":"Franchise or World"}]}`;
+      const text = await callGeminiSafe(ai, prompt);
+      if (text) {
+        try {
+          const cleaned = text.replace(/^\`\`\`json\s*/i, "").replace(/\`\`\`$/i, "").trim();
+          const parsed = JSON.parse(cleaned);
+          if (parsed.characters && Array.isArray(parsed.characters) && parsed.characters.length >= 4) {
+            const seenNames = /* @__PURE__ */ new Set();
+            const mergedChars = [];
+            if (verifiedCat) {
+              for (const c of verifiedCat.characters) {
+                seenNames.add(c.name.toLowerCase());
+                mergedChars.push({
+                  name: c.name,
+                  origin: c.origin,
+                  wikiSlug: c.wikiSlug,
+                  hint: c.hint,
+                  imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(c.wikiSlug)}?width=400`
+                });
+              }
             }
-          }
-          for (const c of parsed.characters) {
-            const lower = (c.name || "").toLowerCase();
-            if (lower && !seenNames.has(lower)) {
-              seenNames.add(lower);
-              mergedChars.push({
-                name: c.name,
-                origin: c.origin || "Pop Culture",
-                wikiSlug: c.wikiSlug || c.name.replace(/\s+/g, "_"),
-                hint: c.hint || `Matches ${themeName}`,
-                imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(c.wikiSlug || c.name)}?width=400`
-              });
+            for (const c of parsed.characters) {
+              const name = String(c.name || "").trim();
+              const lower = name.toLowerCase();
+              if (lower && !seenNames.has(lower)) {
+                seenNames.add(lower);
+                const slug = c.wikiSlug || name.replace(/\s+/g, "_");
+                mergedChars.push({
+                  name,
+                  origin: String(c.origin || "Pop Culture").trim(),
+                  wikiSlug: slug,
+                  hint: c.hint || `Matches ${themeName}`,
+                  imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(slug)}?width=400`
+                });
+              }
             }
+            const resultTheme = {
+              id: `commonality-${selectedCommonality.id}-${Date.now()}`,
+              commonalityId: selectedCommonality.id,
+              name: themeName,
+              characters: shuffleArray(mergedChars)
+            };
+            themeCache.set(cacheKey, resultTheme);
+            return resultTheme;
           }
-          const resultTheme = {
-            id: `commonality-${selectedCommonality.id}-${Date.now()}`,
-            commonalityId: selectedCommonality.id,
-            name: themeName,
-            characters: shuffleArray(mergedChars)
-          };
-          themeCache.set(cacheKey, resultTheme);
-          return resultTheme;
+        } catch {
         }
-      } catch {
       }
     }
+    const isExactFallback = Boolean(verifiedCat);
+    const fallbackCat = verifiedCat || VERIFIED_CATEGORIES[Math.floor(Math.random() * VERIFIED_CATEGORIES.length)];
+    const fallbackChars = shuffleArray(fallbackCat.characters).map((c) => ({
+      name: c.name,
+      origin: c.origin,
+      wikiSlug: c.wikiSlug,
+      hint: c.hint,
+      imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(c.wikiSlug)}?width=400`
+    }));
+    const fallbackCommonalityId = isExactFallback ? selectedCommonality.id : fallbackCat.commonalityIds?.[0] ?? selectedCommonality.id;
+    const fallbackResult = {
+      id: `commonality-${fallbackCommonalityId}-${Date.now()}`,
+      commonalityId: fallbackCommonalityId,
+      name: isExactFallback ? themeName : fallbackCat.name,
+      characters: fallbackChars
+    };
+    if (isExactFallback) {
+      themeCache.set(cacheKey, fallbackResult);
+    }
+    return fallbackResult;
+  })();
+  inFlightThemeGenerations.set(cacheKey, generationPromise);
+  try {
+    return await generationPromise;
+  } finally {
+    inFlightThemeGenerations.delete(cacheKey);
   }
-  const isExactFallback = Boolean(verifiedCat);
-  const fallbackCat = verifiedCat || VERIFIED_CATEGORIES[Math.floor(Math.random() * VERIFIED_CATEGORIES.length)];
-  const fallbackChars = shuffleArray(fallbackCat.characters).map((c) => ({
-    name: c.name,
-    origin: c.origin,
-    wikiSlug: c.wikiSlug,
-    hint: c.hint,
-    imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(c.wikiSlug)}?width=400`
-  }));
-  const fallbackCommonalityId = isExactFallback ? selectedCommonality.id : fallbackCat.commonalityIds?.[0] ?? selectedCommonality.id;
-  const fallbackResult = {
-    id: `commonality-${fallbackCommonalityId}-${Date.now()}`,
-    commonalityId: fallbackCommonalityId,
-    name: isExactFallback ? themeName : fallbackCat.name,
-    characters: fallbackChars
-  };
-  if (isExactFallback) {
-    themeCache.set(cacheKey, fallbackResult);
-  }
-  return fallbackResult;
 }
 app.post("/api/round-theme", async (req, res) => {
   try {
@@ -2164,34 +2178,24 @@ app.post("/api/reroll-character", async (req, res) => {
     }
     const ai = getAI();
     if (ai) {
-      const prompt = `You are a strict trivia judge for "Jest Guessing".
-Commonality Trait: "${trait}"
-
-CRITICAL: Provide ONE recognizable pop culture character who CANONICALLY and UNDENIABLY possesses this exact trait: "${trait}".
-EXCLUSION LIST - DO NOT RETURN ANY OF THESE CHARACTERS:
-${Array.from(excludeSet).slice(0, 50).join(", ")}
-
-Return ONLY a JSON object:
-{
-  "name": "Full Character Name",
-  "origin": "Franchise or Origin",
-  "wikiSlug": "Wikipedia_Slug",
-  "hint": "Subtle clue (max 10 words)",
-  "traitVerification": "Factual explanation of how they satisfy the trait"
-}`;
+      const prompt = `Party game "Jest Guessing". Trait: "${trait}".
+Give ONE famous, recognizable character who STRICTLY has this trait and is NOT in: ${Array.from(excludeSet).slice(0, 50).join(", ")}.
+Return ONLY JSON: {"name":"Character Name","origin":"Franchise or World"}`;
       const text = await callGeminiSafe(ai, prompt);
       if (text) {
         try {
           const cleaned = text.replace(/^\`\`\`json\s*/i, "").replace(/\`\`\`$/i, "").trim();
           const parsed = JSON.parse(cleaned);
-          if (parsed.name && !excludeSet.has(parsed.name.toLowerCase())) {
+          const name = String(parsed.name || "").trim();
+          if (name && !excludeSet.has(name.toLowerCase())) {
+            const slug = parsed.wikiSlug || name.replace(/\s+/g, "_");
             return res.json({
               character: {
-                name: parsed.name,
-                origin: parsed.origin || "Pop Culture",
-                wikiSlug: parsed.wikiSlug || parsed.name.replace(/\s+/g, "_"),
+                name,
+                origin: String(parsed.origin || "Pop Culture").trim(),
+                wikiSlug: slug,
                 hint: parsed.hint || `Matches ${trait}`,
-                imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(parsed.wikiSlug || parsed.name)}?width=400`
+                imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(slug)}?width=400`
               }
             });
           }

@@ -21,6 +21,7 @@ import { VERIFIED_CATEGORIES } from './data/verifiedCharacterSets';
 
 const PLAYED_COMMONALITIES_STORAGE_KEY = 'jest_guessing_played_commonalities_v2';
 const RECENT_COMMONALITIES_STORAGE_KEY = 'jest_guessing_recent_commonalities_v2';
+const DECK_CACHE_STORAGE_KEY = 'jest_guessing_deck_cache_v1';
 
 function shuffleArray<T>(items: T[]): T[] {
   const arr = [...items];
@@ -49,6 +50,54 @@ function saveStoredIdList(key: string, ids: number[]) {
   } catch {
     // ignore storage quota errors
   }
+}
+
+function loadSessionDeckCache(): Record<number, ThemePack> {
+  try {
+    const raw = sessionStorage.getItem(DECK_CACHE_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return {};
+    return parsed as Record<number, ThemePack>;
+  } catch {
+    return {};
+  }
+}
+
+function saveSessionDeckCache(cache: Record<number, ThemePack>) {
+  try {
+    const entries = Object.entries(cache).slice(-24);
+    sessionStorage.setItem(DECK_CACHE_STORAGE_KEY, JSON.stringify(Object.fromEntries(entries)));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function getLocalVerifiedThemeForCommonality(
+  commChoice: CandidateCommonality | null | undefined,
+  minCharacters: number = 4
+): ThemePack | null {
+  if (!commChoice) return null;
+  const traitLower = commChoice.trait.trim().toLowerCase();
+  const nameLower = commChoice.formattedName.trim().toLowerCase();
+
+  const matchedCat = VERIFIED_CATEGORIES.find(
+    (c) =>
+      c.commonalityIds?.includes(commChoice.id) ||
+      c.trait.toLowerCase() === traitLower ||
+      c.name.toLowerCase() === nameLower
+  );
+
+  if (!matchedCat || matchedCat.characters.length < Math.max(minCharacters, 4)) {
+    return null;
+  }
+
+  return {
+    id: `${matchedCat.id}-${commChoice.id}`,
+    commonalityId: commChoice.id,
+    name: commChoice.formattedName || matchedCat.name,
+    characters: matchedCat.characters,
+  };
 }
 
 function getLocalCandidateCommonalities(
@@ -148,11 +197,10 @@ export default function App() {
   );
   const [selectedCommonality, setSelectedCommonality] = useState<CandidateCommonality | null>(null);
 
-  // Deck Cache for EACH candidate commonality sitting in memory ready for 0ms instant launch
-  const [candidateDeckCache, setCandidateDeckCache] = useState<Record<number, ThemePack>>({});
-  const inFlightDecksRef = useRef<Set<number>>(new Set());
-  const [preloadedTheme, setPreloadedTheme] = useState<(ThemePack & { commonalityId?: number }) | null>(null);
-  const isPrefetchingRef = useRef<boolean>(false);
+  // Deck Cache for EACH candidate commonality sitting in memory (+ sessionStorage) for 0ms instant launch
+  const candidateDeckCacheRef = useRef<Record<number, ThemePack>>(loadSessionDeckCache());
+  const inFlightDeckPromisesRef = useRef<Map<number, Promise<ThemePack | null>>>(new Map());
+  const nextCandidatesPreparedRef = useRef<boolean>(false);
 
   // Initial reveal pass & Live Table hub mechanics
   const [initialPassRemainingIds, setInitialPassRemainingIds] = useState<string[]>([]);
@@ -194,6 +242,77 @@ export default function App() {
     recentCommonalityIdsRef.current = next;
     setRecentCommonalityIds(next);
     saveStoredIdList(RECENT_COMMONALITIES_STORAGE_KEY, next);
+  };
+
+  // Single deduplicated deck fetcher:
+  // 1) 0ms memory/session cache hit
+  // 2) 0ms local verified ground-truth hit (zero network)
+  // 3) Reuses existing in-flight promise (never fires duplicate API calls!)
+  // 4) Fetches /api/round-theme once and caches result
+  const fetchDeckForCommonality = (
+    cand: CandidateCommonality,
+    playerCount: number
+  ): Promise<ThemePack | null> => {
+    const neededChars = Math.max(playerCount, 4);
+
+    // 1. Memory / sessionStorage cache hit (0ms)
+    const cached = candidateDeckCacheRef.current[cand.id];
+    if (cached && cached.characters && cached.characters.length >= neededChars) {
+      return Promise.resolve(cached);
+    }
+
+    // 2. Bundled local verified deck hit (0ms, zero network)
+    const localVerified = getLocalVerifiedThemeForCommonality(cand, neededChars);
+    if (localVerified) {
+      candidateDeckCacheRef.current[cand.id] = localVerified;
+      return Promise.resolve(localVerified);
+    }
+
+    // 3. Reuse an existing in-flight promise for this exact commonality
+    const existing = inFlightDeckPromisesRef.current.get(cand.id);
+    if (existing) {
+      return existing;
+    }
+
+    // 4. Single network request for AI-generated commonalities
+    const countForRequest = Math.max(playerCount, 6);
+    const placeholderPlayers = Array.from({ length: countForRequest }, (_, idx) => ({
+      id: `p-${idx}`,
+      name: `Player ${idx + 1}`,
+    }));
+
+    const promise = (async (): Promise<ThemePack | null> => {
+      try {
+        const res = await fetch('/api/round-theme', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            players: placeholderPlayers,
+            excludeCommonalityIds: playedCommonalityIdsRef.current,
+            specificCommonalityId: cand.id,
+            specificTrait: cand.trait,
+          }),
+        });
+        if (res.ok) {
+          const theme: ThemePack = await res.json();
+          if (theme && theme.characters && theme.characters.length > 0) {
+            if (!theme.commonalityId || theme.commonalityId === cand.id) {
+              candidateDeckCacheRef.current[cand.id] = theme;
+              saveSessionDeckCache(candidateDeckCacheRef.current);
+            }
+            return theme;
+          }
+        }
+      } catch {
+        // Silently ignore prefetch failures; caller handles fallback
+      } finally {
+        inFlightDeckPromisesRef.current.delete(cand.id);
+      }
+      return null;
+    })();
+
+    inFlightDeckPromisesRef.current.set(cand.id, promise);
+    return promise;
   };
 
   // Load candidate commonalities from catalog (with instant local fallback), excluding played & recently shown IDs
@@ -241,100 +360,25 @@ export default function App() {
     }
   }, [stage, candidateCommonalities]);
 
-  // Pre-load character decks for EACH candidate commonality sequentially ahead of time to eliminate loading delay
+  // Pre-warm ALL candidate decks IN PARALLEL as soon as candidates arrive (even on Landing/Setup/Scoreboard).
+  // Verified decks resolve synchronously in 0ms with zero network traffic; AI decks warm concurrently.
   useEffect(() => {
-    if (players.length < 2 || candidateCommonalities.length === 0) return;
-
-    let isCancelled = false;
-
-    async function loadCandidatesSequentially() {
-      for (const cand of candidateCommonalities) {
-        if (isCancelled) break;
-        if (candidateDeckCache[cand.id] || inFlightDecksRef.current.has(cand.id)) continue;
-
-        inFlightDecksRef.current.add(cand.id);
-        try {
-          const res = await fetch('/api/round-theme', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              players: players.map((p) => ({ id: p.id, name: p.name })),
-              excludeCommonalityIds: playedCommonalityIdsRef.current,
-              specificCommonalityId: cand.id,
-              specificTrait: cand.trait,
-            }),
-          });
-          if (res.ok && !isCancelled) {
-            const theme = await res.json();
-            if (theme && theme.characters && theme.characters.length > 0) {
-              setCandidateDeckCache((prev) => ({
-                ...prev,
-                [cand.id]: theme,
-              }));
-            }
-          }
-        } catch {
-          // Silently ignore prefetch failures; will load on-demand if clicked
-        } finally {
-          inFlightDecksRef.current.delete(cand.id);
-        }
-
-        // Small delay between fetches to prevent server concurrency spikes
-        await new Promise((r) => setTimeout(r, 300));
-      }
-    }
-
-    loadCandidatesSequentially();
-
-    return () => {
-      isCancelled = true;
-    };
+    if (candidateCommonalities.length === 0) return;
+    const targetCount = Math.max(players.length, 6);
+    void Promise.allSettled(
+      candidateCommonalities.map((cand) => fetchDeckForCommonality(cand, targetCount))
+    );
   }, [candidateCommonalities, players.length]);
 
-  // Silent background prefetch: keeps 1 round theme warm in memory for instant start (0 tokens wasted)
-  const prefetchRoundTheme = async (
-    targetPlayers: Player[],
-    specificCommId?: number,
-    specificTrait?: string
-  ) => {
-    if (targetPlayers.length < 2 || isPrefetchingRef.current) return;
-    isPrefetchingRef.current = true;
-    try {
-      const res = await fetch('/api/round-theme', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          players: targetPlayers.map((p) => ({ id: p.id, name: p.name })),
-          excludeCommonalityIds: playedCommonalityIdsRef.current,
-          specificCommonalityId: specificCommId,
-          specificTrait: specificTrait,
-        }),
-      });
-
-      if (res.ok) {
-        const theme: ThemePack & { commonalityId?: number } = await res.json();
-        if (theme && theme.characters && theme.characters.length > 0) {
-          setPreloadedTheme(theme);
-        }
-      }
-    } catch (err) {
-      console.warn('Background prefetch failed silently:', err);
-    } finally {
-      isPrefetchingRef.current = false;
-    }
-  };
-
-  // Prefetch when players are typing on Setup screen (debounced)
+  // While players celebrate and read the Scoreboard, quietly draw & pre-warm the next round's 3 decrees
   useEffect(() => {
-    if (stage === 'setup' && players.length >= 2) {
-      const timer = setTimeout(() => {
-        prefetchRoundTheme(players, selectedCommonality?.id, selectedCommonality?.trait);
-      }, 700);
-      return () => clearTimeout(timer);
+    if (stage === 'scoreboard' && !nextCandidatesPreparedRef.current) {
+      nextCandidatesPreparedRef.current = true;
+      void fetchCandidateCommonalities();
     }
-  }, [players.length, stage, selectedCommonality]);
+  }, [stage]);
 
-  // Core round initiator: checks preloaded cache first for instant 0ms start, or generates
+  // Core round initiator: 0ms launch for verified & preloaded decks, deduplicated await for in-flight decks
   const handleStartRandomRound = async (
     customPlayersList?: Player[],
     chosenCommonality?: CandidateCommonality | null,
@@ -345,75 +389,68 @@ export default function App() {
     if (targetPlayers.length < 2) return;
 
     const commChoice = chosenCommonality !== undefined ? chosenCommonality : selectedCommonality;
+    const neededChars = Math.max(targetPlayers.length, 4);
 
-    // 1. Check if the candidate's pre-loaded deck is sitting ready in cache (Instant 0ms launch!)
-    if (commChoice && candidateDeckCache[commChoice.id]) {
-      const readyTheme = candidateDeckCache[commChoice.id];
-      handleStartRound(readyTheme, targetPlayers, commChoice);
-      return;
-    }
+    // 1. Instant 0ms launch from in-memory / sessionStorage cache
+    if (commChoice) {
+      const cached = candidateDeckCacheRef.current[commChoice.id];
+      if (cached && cached.characters && cached.characters.length >= neededChars) {
+        handleStartRound(cached, targetPlayers, commChoice);
+        return;
+      }
 
-    // 2. Check if we have a matching generic preloaded theme in memory
-    if (preloadedTheme && preloadedTheme.characters && preloadedTheme.characters.length > 0) {
-      const matchesChoice =
-        !commChoice ||
-        preloadedTheme.commonalityId === commChoice.id;
-
-      if (matchesChoice) {
-        const readyTheme = preloadedTheme;
-        setPreloadedTheme(null); // Consume preloaded theme
-        handleStartRound(readyTheme, targetPlayers, commChoice);
+      // 2. Instant 0ms launch from bundled local verified deck (zero network round-trip)
+      const localVerified = getLocalVerifiedThemeForCommonality(commChoice, neededChars);
+      if (localVerified) {
+        candidateDeckCacheRef.current[commChoice.id] = localVerified;
+        handleStartRound(localVerified, targetPlayers, commChoice);
         return;
       }
     }
 
-    // Otherwise, show the streamlined Latency Tips overlay while fetching
+    // Delay showing the full-screen loading overlay by 200ms so fast or nearly-complete prefetches never flash
     setLoadingContext({
       title: contextTitle || (commChoice ? commChoice.formattedName : 'Divining the Commonality'),
       subtitle: contextSubtitle || 'Consulting the royal archives to bind all players under one secret decree...',
     });
-    setIsLoadingRound(true);
+    let overlayShown = false;
+    const overlayTimer = window.setTimeout(() => {
+      overlayShown = true;
+      setIsLoadingRound(true);
+    }, 200);
 
     try {
-      const res = await fetch('/api/round-theme', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          players: targetPlayers.map((p) => ({ id: p.id, name: p.name })),
-          excludeCommonalityIds: playedCommonalityIdsRef.current,
-          specificCommonalityId: commChoice?.id,
-          specificTrait: commChoice?.trait,
-        }),
-      });
-
-      if (res.ok) {
-        const theme: ThemePack & { commonalityId?: number } = await res.json();
+      // 3. If a commonality was chosen, await the deduplicated in-flight prefetch (or start one cleanly)
+      if (commChoice) {
+        const theme = await fetchDeckForCommonality(commChoice, targetPlayers.length);
         if (theme && theme.characters && theme.characters.length > 0) {
           handleStartRound(theme, targetPlayers, commChoice);
           return;
         }
+      } else {
+        // Generic random shuffle (e.g., ThemeRevealScreen)
+        const res = await fetch('/api/round-theme', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            players: targetPlayers.map((p) => ({ id: p.id, name: p.name })),
+            excludeCommonalityIds: playedCommonalityIdsRef.current,
+          }),
+        });
+
+        if (res.ok) {
+          const theme: ThemePack & { commonalityId?: number } = await res.json();
+          if (theme && theme.characters && theme.characters.length > 0) {
+            handleStartRound(theme, targetPlayers, commChoice);
+            return;
+          }
+        }
       }
 
       // Local fallback matching chosen commonality if API fails
-      const matchedCat = commChoice
-        ? VERIFIED_CATEGORIES.find(
-            (c) =>
-              c.commonalityIds?.includes(commChoice.id) ||
-              c.trait === commChoice.trait ||
-              c.name === commChoice.formattedName
-          )
-        : null;
-      if (matchedCat) {
-        handleStartRound(
-          {
-            id: matchedCat.id,
-            commonalityId: commChoice?.id ?? matchedCat.commonalityIds?.[0],
-            name: commChoice?.formattedName || matchedCat.name,
-            characters: matchedCat.characters,
-          },
-          targetPlayers,
-          commChoice
-        );
+      const matchedFallback = getLocalVerifiedThemeForCommonality(commChoice, 4);
+      if (matchedFallback) {
+        handleStartRound(matchedFallback, targetPlayers, commChoice);
         return;
       }
 
@@ -422,32 +459,19 @@ export default function App() {
       handleStartRound(fallback, targetPlayers, commChoice);
     } catch (err) {
       console.error('Error starting round with random commonality:', err);
-      const matchedCat = commChoice
-        ? VERIFIED_CATEGORIES.find(
-            (c) =>
-              c.commonalityIds?.includes(commChoice.id) ||
-              c.trait === commChoice.trait ||
-              c.name === commChoice.formattedName
-          )
-        : null;
-      if (matchedCat) {
-        handleStartRound(
-          {
-            id: matchedCat.id,
-            commonalityId: commChoice?.id ?? matchedCat.commonalityIds?.[0],
-            name: commChoice?.formattedName || matchedCat.name,
-            characters: matchedCat.characters,
-          },
-          targetPlayers,
-          commChoice
-        );
+      const matchedFallback = getLocalVerifiedThemeForCommonality(commChoice, 4);
+      if (matchedFallback) {
+        handleStartRound(matchedFallback, targetPlayers, commChoice);
         return;
       }
       const { CURATED_THEMES } = await import('./data/themes');
       const fallback = CURATED_THEMES[Math.floor(Math.random() * CURATED_THEMES.length)];
       handleStartRound(fallback, targetPlayers, commChoice);
     } finally {
-      setIsLoadingRound(false);
+      window.clearTimeout(overlayTimer);
+      if (overlayShown) {
+        setIsLoadingRound(false);
+      }
     }
   };
 
@@ -458,14 +482,16 @@ export default function App() {
   const handleStartRound = (theme: ThemePack, playerList?: Player[], chosenComm?: CandidateCommonality | null) => {
     const list = playerList || players;
     const commChoice = chosenComm !== undefined ? chosenComm : selectedCommonality;
-    const resolvedCommonalityId = commChoice ? commChoice.id : theme.commonalityId;
+    const matchesChosen = !commChoice || !theme.commonalityId || theme.commonalityId === commChoice.id;
+    const resolvedCommonalityId = matchesChosen && commChoice ? commChoice.id : theme.commonalityId;
     const finalTheme: ThemePack = {
       ...theme,
-      name: commChoice ? commChoice.formattedName : theme.name,
+      name: matchesChosen && commChoice ? commChoice.formattedName : theme.name,
       commonalityId: resolvedCommonalityId,
     };
     setActiveTheme(finalTheme);
     recordPlayedCommonality(resolvedCommonalityId);
+    nextCandidatesPreparedRef.current = false;
 
     // Shuffle characters uniformly and distribute to players
     const unassignedChars = shuffleArray(theme.characters);
@@ -514,11 +540,6 @@ export default function App() {
     setTurnCounter(1);
     // User directly proceeds to first player's turn, never repeating the commonality
     setStage('privacy_interstitial');
-
-    // Background Pipelining: quietly prepare Round N+1 while players play this round
-    setTimeout(() => {
-      prefetchRoundTheme(updatedPlayers);
-    }, 3500);
   };
 
   // Award +1 point to a player who guessed their character right (either from Pass 1, Reminder Peek, or Live Table Hub)
@@ -851,8 +872,8 @@ export default function App() {
             onProceedToCommonalities={(finalPlayers) => {
               setPlayers(finalPlayers);
               setStage('commonality_selection');
-              if (finalPlayers.length >= 2) {
-                prefetchRoundTheme(finalPlayers, selectedCommonality?.id, selectedCommonality?.trait);
+              if (finalPlayers.length >= 2 && selectedCommonality) {
+                void fetchDeckForCommonality(selectedCommonality, finalPlayers.length);
               }
             }}
             onBackToLanding={() => setStage('landing')}
@@ -867,8 +888,8 @@ export default function App() {
             selectedCommonality={selectedCommonality}
             onSelectCommonality={(c) => {
               setSelectedCommonality(c);
-              if (players.length >= 2) {
-                prefetchRoundTheme(players, c?.id, c?.trait);
+              if (c && players.length >= 2) {
+                void fetchDeckForCommonality(c, players.length);
               }
             }}
             onRefreshCandidates={() =>
@@ -984,13 +1005,21 @@ export default function App() {
             roundEndedWithoutPoints={roundEndedWithoutPoints}
             onPlayAgain={() => {
               setRoundNumber((r) => r + 1);
-              setSelectedCommonality(null);
-              fetchCandidateCommonalities();
+              if (!nextCandidatesPreparedRef.current) {
+                setSelectedCommonality(null);
+                fetchCandidateCommonalities();
+              } else {
+                nextCandidatesPreparedRef.current = false;
+              }
               setStage('commonality_selection');
             }}
             onEditPlayers={() => {
-              setSelectedCommonality(null);
-              fetchCandidateCommonalities();
+              if (!nextCandidatesPreparedRef.current) {
+                setSelectedCommonality(null);
+                fetchCandidateCommonalities();
+              } else {
+                nextCandidatesPreparedRef.current = false;
+              }
               setStage('setup');
             }}
             onClearScores={() => {
