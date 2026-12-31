@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { Check, ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { Player, MediaType } from '../types';
 import { TopNavBar } from './TopNavBar';
 import { MedievalIcon } from './MedievalIcon';
@@ -37,6 +38,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [viewportHeight, setViewportHeight] = useState<number | null>(null);
   const [isInputFocused, setIsInputFocused] = useState<boolean>(false);
+  const [isMediaDropdownOpen, setIsMediaDropdownOpen] = useState<boolean>(false);
 
   const handleToggleMediaType = (mediaId: MediaType) => {
     const isActive = enabledMediaTypes.includes(mediaId);
@@ -50,12 +52,43 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   };
 
   const isFiltered = enabledMediaTypes.length < ALL_MEDIA_TYPES.length;
+  const excludedOptions = MEDIA_TYPE_OPTIONS.filter((opt) => !enabledMediaTypes.includes(opt.id));
+  const mediaSummaryLabel = !isFiltered
+    ? 'All media'
+    : excludedOptions.length <= 2
+    ? `No ${excludedOptions.map((o) => o.label).join(', ')}`
+    : `${enabledMediaTypes.length} of ${ALL_MEDIA_TYPES.length} media types`;
 
   const playerInputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const draftInputRef = useRef<HTMLInputElement | null>(null);
   const nextEmptyInputRef = useRef<HTMLInputElement | null>(null);
   const ledgerScrollRef = useRef<HTMLDivElement | null>(null);
   const blurTimeoutRef = useRef<number | null>(null);
+  const mediaDropdownRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!isMediaDropdownOpen) return;
+
+    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
+      if (mediaDropdownRef.current && !mediaDropdownRef.current.contains(e.target as Node)) {
+        setIsMediaDropdownOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsMediaDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isMediaDropdownOpen]);
 
   const handleInputFocus = () => {
     if (blurTimeoutRef.current) {
@@ -442,73 +475,135 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
             </div>
           </div>
 
-          {/* Media Filter: Toggle off media categories players aren't familiar with (e.g., Anime, Video Games) */}
+          {/* Compact Media Filter Multi-Select Dropdown */}
           <div
             id="media-filter-section"
+            ref={mediaDropdownRef}
             className={`${
               hideMobileHeader ? 'hidden lg:block' : 'block'
-            } shrink-0 mt-3 sm:mt-4 pt-3 border-t border-[#f4efe4]/15 space-y-2`}
+            } relative shrink-0 mt-2.5 sm:mt-3`}
           >
-              <div className="flex items-center justify-between gap-2">
-                <div className="inline-flex items-center gap-1.5 min-w-0">
-                  <ShepherdStar size={12} className="text-[#b9bfff]" />
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#b9bfff]">
-                    MEDIA FILTER
+            <button
+              id="media-filter-dropdown-trigger"
+              type="button"
+              aria-haspopup="listbox"
+              aria-expanded={isMediaDropdownOpen}
+              onClick={() => setIsMediaDropdownOpen((prev) => !prev)}
+              className={`w-full flex items-center justify-between gap-3 rounded-full px-4 py-2 min-h-[40px] border text-xs sm:text-sm transition-all cursor-pointer select-none ${
+                isMediaDropdownOpen || isFiltered
+                  ? 'bg-[#b9bfff]/12 border-[#b9bfff]/60 text-[#f4efe4]'
+                  : 'bg-[#09120e]/75 border-[#f4efe4]/22 text-[#f4efe4]/85 hover:border-[#f4efe4]/45 hover:bg-[#f4efe4]/[0.05]'
+              }`}
+            >
+              <span className="inline-flex items-center gap-2 min-w-0">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[#b9bfff] shrink-0" />
+                <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#b9bfff] shrink-0">
+                  Media
+                </span>
+                <span className="text-[#f4efe4]/40 shrink-0" aria-hidden="true">
+                  ·
+                </span>
+                <span className="truncate font-medium text-[#f4efe4]/90">
+                  {mediaSummaryLabel}
+                </span>
+              </span>
+
+              <ChevronDown
+                className={`w-4 h-4 text-[#f4efe4]/65 shrink-0 transition-transform duration-200 ${
+                  isMediaDropdownOpen ? 'rotate-180 text-[#b9bfff]' : ''
+                }`}
+              />
+            </button>
+
+            {isMediaDropdownOpen && (
+              <div
+                id="media-filter-dropdown-menu"
+                role="listbox"
+                aria-multiselectable="true"
+                aria-label="Filter media types"
+                className="absolute bottom-full left-0 right-0 mb-2 z-40 rounded-2xl bg-[#0d1914] border border-[#f4efe4]/30 shadow-[0_18px_42px_rgba(0,0,0,0.75)] overflow-hidden"
+              >
+                {/* Dropdown Header */}
+                <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-[#f4efe4]/15 bg-[#09120e]/80">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#b9bfff]">
+                    <ShepherdStar size={11} className="text-[#b9bfff]" />
+                    <span>Filter Media Types</span>
                   </span>
-                  <span className="hidden sm:inline text-xs text-[#f4efe4]/50 font-serif-editorial italic">
-                    · tap to turn off
-                  </span>
+
+                  <div className="flex items-center gap-3">
+                    {isFiltered && (
+                      <button
+                        id="media-filter-reset-btn"
+                        type="button"
+                        onClick={() => onUpdateMediaTypes([...ALL_MEDIA_TYPES])}
+                        className="text-[11px] font-medium uppercase tracking-[0.14em] text-[#b9bfff] hover:text-[#f4efe4] underline underline-offset-4 cursor-pointer"
+                      >
+                        Select all
+                      </button>
+                    )}
+                    <button
+                      id="media-filter-done-btn"
+                      type="button"
+                      onClick={() => setIsMediaDropdownOpen(false)}
+                      className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#f4efe4]/80 hover:text-[#b9bfff] cursor-pointer"
+                    >
+                      Done
+                    </button>
+                  </div>
                 </div>
 
-                {isFiltered ? (
-                  <button
-                    id="media-filter-reset-btn"
-                    type="button"
-                    onClick={() => onUpdateMediaTypes([...ALL_MEDIA_TYPES])}
-                    className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#b9bfff] hover:text-[#f4efe4] underline underline-offset-4 cursor-pointer transition-colors"
-                  >
-                    Reset ({enabledMediaTypes.length}/{ALL_MEDIA_TYPES.length})
-                  </button>
-                ) : (
-                  <span className="text-[11px] uppercase tracking-[0.16em] text-[#f4efe4]/45">
-                    All {ALL_MEDIA_TYPES.length} included
-                  </span>
-                )}
-              </div>
+                {/* Multi-select Checklist */}
+                <div className="max-h-[46dvh] overflow-y-auto divide-y divide-[#f4efe4]/10">
+                  {MEDIA_TYPE_OPTIONS.map((opt) => {
+                    const isActive = enabledMediaTypes.includes(opt.id);
+                    const isLastActive = isActive && enabledMediaTypes.length === 1;
 
-              <div className="flex flex-wrap gap-1.5 sm:gap-2" role="group" aria-label="Filter media types">
-                {MEDIA_TYPE_OPTIONS.map((opt) => {
-                  const isActive = enabledMediaTypes.includes(opt.id);
-                  const isLastActive = isActive && enabledMediaTypes.length === 1;
-
-                  return (
-                    <button
-                      key={opt.id}
-                      id={`media-filter-${opt.id}`}
-                      type="button"
-                      aria-pressed={isActive}
-                      disabled={isLastActive}
-                      title={`${opt.label} (${opt.examples})`}
-                      onClick={() => handleToggleMediaType(opt.id)}
-                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 sm:px-3 py-1 sm:py-1.5 text-xs font-medium border transition-all cursor-pointer select-none ${
-                        isActive
-                          ? 'bg-[#b9bfff]/16 border-[#b9bfff]/65 text-[#f4efe4] hover:bg-[#b9bfff]/24'
-                          : 'bg-transparent border-[#f4efe4]/15 text-[#f4efe4]/38 hover:border-[#f4efe4]/35 hover:text-[#f4efe4]/65 line-through decoration-[#f4efe4]/35'
-                      } ${isLastActive ? 'opacity-70 cursor-not-allowed' : ''}`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`text-[10px] leading-none ${
-                          isActive ? 'text-[#b9bfff]' : 'text-[#f4efe4]/35'
-                        }`}
+                    return (
+                      <button
+                        key={opt.id}
+                        id={`media-filter-${opt.id}`}
+                        type="button"
+                        role="option"
+                        aria-selected={isActive}
+                        disabled={isLastActive}
+                        onClick={() => handleToggleMediaType(opt.id)}
+                        className={`w-full flex items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors cursor-pointer select-none ${
+                          isActive
+                            ? 'bg-[#b9bfff]/[0.06] hover:bg-[#b9bfff]/[0.12]'
+                            : 'hover:bg-[#f4efe4]/[0.04]'
+                        } ${isLastActive ? 'opacity-65 cursor-not-allowed' : ''}`}
                       >
-                        {isActive ? '✓' : '✕'}
-                      </span>
-                      <span>{opt.label}</span>
-                    </button>
-                  );
-                })}
+                        <div className="min-w-0">
+                          <div
+                            className={`text-sm font-medium leading-tight ${
+                              isActive
+                                ? 'text-[#f4efe4]'
+                                : 'text-[#f4efe4]/45 line-through decoration-[#f4efe4]/35'
+                            }`}
+                          >
+                            {opt.label}
+                          </div>
+                          <div className="text-xs font-serif-editorial italic text-[#f4efe4]/50 truncate mt-0.5">
+                            {opt.examples}
+                          </div>
+                        </div>
+
+                        <span
+                          aria-hidden="true"
+                          className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors ${
+                            isActive
+                              ? 'bg-[#b9bfff] border-[#b9bfff] text-[#09120e]'
+                              : 'bg-transparent border-[#f4efe4]/30 text-transparent'
+                          }`}
+                        >
+                          <Check className="w-3.5 h-3.5 stroke-[2.75]" />
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
+            )}
           </div>
         </div>
       </div>
