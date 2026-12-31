@@ -1,9 +1,20 @@
+export type MediaType =
+  | 'movies'
+  | 'tv'
+  | 'animation'
+  | 'anime'
+  | 'games'
+  | 'comics'
+  | 'books'
+  | 'real_world';
+
 export interface Character {
   name: string;
   wikiSlug: string;
   hint: string;
   imageUrl?: string;
   origin?: string;
+  mediaType?: MediaType;
   assignedPlayerId?: string;
 }
 
@@ -11,6 +22,7 @@ export interface CandidateCommonality {
   id: number;
   trait: string;
   formattedName: string;
+  breadth?: 'broad' | 'medium';
 }
 
 export interface ThemePack {

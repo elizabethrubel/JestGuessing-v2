@@ -36,13 +36,6 @@ export const ThemeRevealScreen: React.FC<ThemeRevealScreenProps> = ({
       <TopNavBar onGoHome={onGoHome} onOpenRules={onOpenRules} theme={theme} />
 
       <div className="flex-1 flex flex-col items-center justify-center px-3 max-w-3xl mx-auto w-full my-auto text-center space-y-3 sm:space-y-5 min-h-0">
-        {/* Owl Scholar Woodblock Illustration */}
-        <img
-          src="/assets/illus-owl-scholar.png"
-          alt="Medieval folk woodblock of a bespectacled owl in a jester cap perched on an inkwell holding a decree scroll surrounded by 7-pointed periwinkle stars"
-          className="w-52 xs:w-60 sm:w-72 lg:w-80 max-h-[34dvh] sm:max-h-[38dvh] h-auto object-contain drop-shadow-[0_12px_24px_rgba(0,0,0,0.55)] pointer-events-none"
-        />
-
         <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium uppercase tracking-[0.25em] text-[#b9bfff]">
           <ShepherdStar size={15} variant="tilted" className="text-[#b9bfff]" />
           <span>ROUND COMMONALITY</span>

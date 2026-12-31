@@ -1,11 +1,15 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Player } from '../types';
+import { Player, MediaType } from '../types';
 import { TopNavBar } from './TopNavBar';
 import { MedievalIcon } from './MedievalIcon';
+import { ShepherdStar } from './ShepherdStar';
+import { ALL_MEDIA_TYPES, MEDIA_TYPE_OPTIONS } from '../data/mediaTypes';
 
 interface SetupScreenProps {
   players: Player[];
+  enabledMediaTypes: MediaType[];
   onUpdatePlayers: (players: Player[]) => void;
+  onUpdateMediaTypes: (mediaTypes: MediaType[]) => void;
   onClearScores?: () => void;
   onProceedToCommonalities: (finalPlayers: Player[]) => void;
   onBackToLanding: () => void;
@@ -20,7 +24,9 @@ const AVATAR_COLORS = [
 
 export const SetupScreen: React.FC<SetupScreenProps> = ({
   players,
+  enabledMediaTypes,
   onUpdatePlayers,
+  onUpdateMediaTypes,
   onClearScores,
   onProceedToCommonalities,
   onBackToLanding,
@@ -31,6 +37,19 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const [viewportHeight, setViewportHeight] = useState<number | null>(null);
   const [isInputFocused, setIsInputFocused] = useState<boolean>(false);
+
+  const handleToggleMediaType = (mediaId: MediaType) => {
+    const isActive = enabledMediaTypes.includes(mediaId);
+    if (isActive) {
+      // Keep at least one media type selected
+      if (enabledMediaTypes.length <= 1) return;
+      onUpdateMediaTypes(enabledMediaTypes.filter((m) => m !== mediaId));
+    } else {
+      onUpdateMediaTypes([...enabledMediaTypes, mediaId]);
+    }
+  };
+
+  const isFiltered = enabledMediaTypes.length < ALL_MEDIA_TYPES.length;
 
   const playerInputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const draftInputRef = useRef<HTMLInputElement | null>(null);
@@ -421,6 +440,75 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                 </div>
               )}
             </div>
+          </div>
+
+          {/* Media Filter: Toggle off media categories players aren't familiar with (e.g., Anime, Video Games) */}
+          <div
+            id="media-filter-section"
+            className={`${
+              hideMobileHeader ? 'hidden lg:block' : 'block'
+            } shrink-0 mt-3 sm:mt-4 pt-3 border-t border-[#f4efe4]/15 space-y-2`}
+          >
+              <div className="flex items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-1.5 min-w-0">
+                  <ShepherdStar size={12} className="text-[#b9bfff]" />
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#b9bfff]">
+                    MEDIA FILTER
+                  </span>
+                  <span className="hidden sm:inline text-xs text-[#f4efe4]/50 font-serif-editorial italic">
+                    · tap to turn off
+                  </span>
+                </div>
+
+                {isFiltered ? (
+                  <button
+                    id="media-filter-reset-btn"
+                    type="button"
+                    onClick={() => onUpdateMediaTypes([...ALL_MEDIA_TYPES])}
+                    className="text-[11px] font-medium uppercase tracking-[0.16em] text-[#b9bfff] hover:text-[#f4efe4] underline underline-offset-4 cursor-pointer transition-colors"
+                  >
+                    Reset ({enabledMediaTypes.length}/{ALL_MEDIA_TYPES.length})
+                  </button>
+                ) : (
+                  <span className="text-[11px] uppercase tracking-[0.16em] text-[#f4efe4]/45">
+                    All {ALL_MEDIA_TYPES.length} included
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-1.5 sm:gap-2" role="group" aria-label="Filter media types">
+                {MEDIA_TYPE_OPTIONS.map((opt) => {
+                  const isActive = enabledMediaTypes.includes(opt.id);
+                  const isLastActive = isActive && enabledMediaTypes.length === 1;
+
+                  return (
+                    <button
+                      key={opt.id}
+                      id={`media-filter-${opt.id}`}
+                      type="button"
+                      aria-pressed={isActive}
+                      disabled={isLastActive}
+                      title={`${opt.label} (${opt.examples})`}
+                      onClick={() => handleToggleMediaType(opt.id)}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 sm:px-3 py-1 sm:py-1.5 text-xs font-medium border transition-all cursor-pointer select-none ${
+                        isActive
+                          ? 'bg-[#b9bfff]/16 border-[#b9bfff]/65 text-[#f4efe4] hover:bg-[#b9bfff]/24'
+                          : 'bg-transparent border-[#f4efe4]/15 text-[#f4efe4]/38 hover:border-[#f4efe4]/35 hover:text-[#f4efe4]/65 line-through decoration-[#f4efe4]/35'
+                      } ${isLastActive ? 'opacity-70 cursor-not-allowed' : ''}`}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={`text-[10px] leading-none ${
+                          isActive ? 'text-[#b9bfff]' : 'text-[#f4efe4]/35'
+                        }`}
+                      >
+                        {isActive ? '✓' : '✕'}
+                      </span>
+                      <span>{opt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
           </div>
         </div>
       </div>

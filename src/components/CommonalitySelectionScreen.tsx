@@ -44,8 +44,8 @@ export const CommonalitySelectionScreen: React.FC<CommonalitySelectionScreenProp
 
       {/* Main Content: Editorial Decree Selection with Zero Scrolling */}
       <div className="my-auto py-1 sm:py-3 flex-1 flex flex-col justify-center space-y-3 sm:space-y-5 w-full min-h-0">
-        {/* Header with Owl Scholar Emblem & Shepherd Star Motif */}
-        <div className="flex items-center justify-between border-b border-[#f4efe4]/20 pb-2.5 sm:pb-4 shrink-0 gap-3 sm:gap-5">
+        {/* Header with Shepherd Star Motif */}
+        <div className="border-b border-[#f4efe4]/20 pb-2.5 sm:pb-4 shrink-0">
           <div className="text-left space-y-1 sm:space-y-2 min-w-0">
             <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-medium uppercase tracking-[0.22em] text-[#b9bfff]">
               <ShepherdStar size={14} className="text-[#b9bfff]" />
@@ -55,12 +55,6 @@ export const CommonalitySelectionScreen: React.FC<CommonalitySelectionScreenProp
               Choose Commonality
             </h1>
           </div>
-
-          <img
-            src="/assets/illus-owl-scholar.png"
-            alt="Medieval folk woodblock of a bespectacled owl scholar perched on an inkwell holding a decree scroll with tumbling dice and 7-pointed stars"
-            className="w-24 xs:w-28 sm:w-40 lg:w-48 max-h-[16dvh] sm:max-h-[24dvh] h-auto object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.5)] shrink-0"
-          />
         </div>
 
         {/* 3 Candidate Decrees: Compact vertical stack on mobile, 3 equal horizontal columns on desktop */}

@@ -3,7 +3,15 @@ import path from "path";
 import fs from "fs";
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import dotenv from "dotenv";
-import { VERIFIED_CATEGORIES, VerifiedCharacter } from "./src/data/verifiedCharacterSets";
+import { VERIFIED_CATEGORIES, VerifiedCategory, VerifiedCharacter } from "./src/data/verifiedCharacterSets";
+import {
+  ALL_MEDIA_TYPES,
+  MEDIA_TYPE_LABELS,
+  classifyCharacterMedia,
+  isCharacterAllowedForMedia,
+  normalizeMediaTypes,
+} from "./src/data/mediaTypes";
+import type { MediaType } from "./src/types";
 import commonalitiesJson from "./public/assets/aistudio/Commonalities_6c05b138.json";
 import topCharactersJson from "./public/assets/aistudio/TopCharacters_b19eb45c.json";
 
@@ -38,6 +46,8 @@ function getAI(): GoogleGenAI | null {
 interface CommTrait {
   id: number;
   trait: string;
+  breadth?: "broad" | "medium";
+  requiredMedia?: MediaType[];
 }
 
 interface KnownCharacter {
@@ -74,15 +84,15 @@ if (topCharactersList.length === 0) {
 // Fallback in case file read fails
 if (commonalitiesList.length === 0) {
   commonalitiesList = [
-    { id: 1, trait: "Both characters have artificial, robotic, or cybernetic limbs." },
-    { id: 2, trait: "Both characters are known for an iconic scar, eyepatch, or facial marking." },
-    { id: 4, trait: "Both characters conceal their true face behind a mask, helmet, or heavy disguise." },
-    { id: 12, trait: "Both characters are fathers." },
-    { id: 24, trait: "Both characters wield a legendary, named weapon." },
-    { id: 29, trait: "Both characters possess the ability to travel through time." },
-    { id: 35, trait: "Both characters are morally grey antiheroes." },
-    { id: 52, trait: "Both characters work as cynical private investigators, detectives, or bounty hunters." },
-    { id: 71, trait: "Both characters are completely bald or lack any head hair by design." },
+    { id: 201, trait: "Both characters are from movies that grossed over a billion dollars.", breadth: "broad" },
+    { id: 202, trait: "Both characters are smart.", breadth: "broad" },
+    { id: 203, trait: "Both characters don't wear trousers.", breadth: "broad" },
+    { id: 204, trait: "Both characters are royalty (kings, queens, princes, or princesses).", breadth: "broad" },
+    { id: 205, trait: "Both characters are animals or animal-like creatures.", breadth: "broad" },
+    { id: 208, trait: "Both characters are villains or bad guys.", breadth: "broad" },
+    { id: 72, trait: "Both characters wear prominent glasses, spectacles, or goggles.", breadth: "broad" },
+    { id: 73, trait: "Both characters wear an iconic hat that rarely comes off.", breadth: "broad" },
+    { id: 71, trait: "Both characters are completely bald or lack head hair.", breadth: "broad" },
   ];
 }
 
@@ -209,38 +219,96 @@ async function callGeminiSafe(
 const themeCache = new Map<string, any>();
 const inFlightThemeGenerations = new Map<string, Promise<any>>();
 
+function buildMediaCacheKey(mediaTypes: MediaType[]): string {
+  return [...mediaTypes].sort().join(",");
+}
+
+function getFilteredCharactersForCategory(
+  cat: VerifiedCategory | null | undefined,
+  enabledMediaTypes: MediaType[]
+): VerifiedCharacter[] {
+  if (!cat) return [];
+  return cat.characters.filter((c) => isCharacterAllowedForMedia(c, enabledMediaTypes));
+}
+
+function isCommonalityAllowedForMedia(
+  comm: CommTrait,
+  verifiedCat: VerifiedCategory | null,
+  enabledMediaTypes: MediaType[]
+): boolean {
+  const reqMedia = comm.requiredMedia || verifiedCat?.requiredMedia;
+  if (reqMedia && reqMedia.length > 0) {
+    const hasRequired = reqMedia.some((m) => enabledMediaTypes.includes(m));
+    if (!hasRequired) return false;
+  }
+  return true;
+}
+
+function isCommonalityBroad(comm: CommTrait, verifiedCat: VerifiedCategory | null): boolean {
+  if (comm.breadth) return comm.breadth === "broad";
+  if (verifiedCat?.breadth) return verifiedCat.breadth === "broad";
+  return false;
+}
+
+function buildMediaPromptConstraint(enabledMediaTypes: MediaType[]): string {
+  if (enabledMediaTypes.length >= ALL_MEDIA_TYPES.length) {
+    return "Draw from a wide variety of mainstream pop culture (movies, TV, animation, anime, video games, comics, books, history).";
+  }
+  const allowedLabels = enabledMediaTypes.map((m) => MEDIA_TYPE_LABELS[m]).join(", ");
+  const excludedLabels = ALL_MEDIA_TYPES.filter((m) => !enabledMediaTypes.includes(m))
+    .map((m) => MEDIA_TYPE_LABELS[m])
+    .join(", ");
+  return `ONLY include characters from these allowed media types: ${allowedLabels}. STRICTLY EXCLUDE any characters from: ${excludedLabels}.`;
+}
+
 // Core generator for round theme based on random commonality + verified ground-truth + AI
 async function generateRoundTheme(
-  playerCount: number = 4, 
+  playerCount: number = 4,
   excludeIds: number[] = [],
   specificCommonalityId?: number,
-  specificTrait?: string
+  specificTrait?: string,
+  rawMediaTypes?: unknown
 ): Promise<any> {
+  const enabledMediaTypes = normalizeMediaTypes(rawMediaTypes);
+  const mediaKey = buildMediaCacheKey(enabledMediaTypes);
+  const safePlayerCount = Math.max(2, Math.min(30, Number(playerCount) || 4));
+  const minVerifiedPool = Math.max(safePlayerCount + 2, 6);
+
   let selectedCommonality: CommTrait;
 
   if (specificCommonalityId) {
-    const found = commonalitiesList.find(c => c.id === specificCommonalityId);
-    selectedCommonality = found || { id: specificCommonalityId, trait: specificTrait || "Both characters wear iconic accessories." };
+    const found = commonalitiesList.find((c) => c.id === specificCommonalityId);
+    selectedCommonality = found || {
+      id: specificCommonalityId,
+      trait: specificTrait || "Both characters wear iconic accessories.",
+    };
   } else if (specificTrait) {
-    const found = commonalitiesList.find(c => c.trait.toLowerCase() === specificTrait.toLowerCase());
+    const found = commonalitiesList.find((c) => c.trait.toLowerCase() === specificTrait.toLowerCase());
     selectedCommonality = found || { id: Date.now() % 10000, trait: specificTrait };
   } else {
-    // Pick a fresh commonality from the eligible catalog
+    // Pick a fresh commonality from the eligible catalog honoring playerCount & mediaTypes
     const aiAvailable = Boolean(getAI());
-    const eligible = aiAvailable
-      ? commonalitiesList
-      : commonalitiesList.filter((c) => Boolean(findVerifiedCategoryForTrait(c.trait, c.id)));
+    const requireBroad = safePlayerCount >= 5;
+    const eligible = commonalitiesList.filter((c) => {
+      const cat = findVerifiedCategoryForTrait(c.trait, c.id);
+      if (!isCommonalityAllowedForMedia(c, cat, enabledMediaTypes)) return false;
+      if (requireBroad && !isCommonalityBroad(c, cat)) return false;
+      if (!aiAvailable) {
+        if (!cat) return false;
+        return getFilteredCharactersForCategory(cat, enabledMediaTypes).length >= safePlayerCount;
+      }
+      return true;
+    });
     const candidatePool = eligible.filter((c) => !excludeIds.includes(c.id));
     const pool = candidatePool.length > 0 ? candidatePool : eligible.length > 0 ? eligible : commonalitiesList;
     selectedCommonality = pool[Math.floor(Math.random() * pool.length)];
   }
 
   // Check in-memory cache first for instant 0ms retrieval with 0 token consumption!
-  const cacheKey = `comm-${selectedCommonality.id || selectedCommonality.trait}`;
+  const cacheKey = `comm-${selectedCommonality.id || selectedCommonality.trait}::${mediaKey}`;
   if (themeCache.has(cacheKey)) {
     const cached = themeCache.get(cacheKey);
-    if (cached.characters.length >= Math.max(playerCount, 4)) {
-      // Shuffle the characters so players get fresh assignments even if commonality repeats
+    if (cached.characters.length >= Math.max(safePlayerCount, 4)) {
       const shuffledChars = shuffleArray(cached.characters);
       return {
         ...cached,
@@ -252,15 +320,17 @@ async function generateRoundTheme(
 
   // Check if trait matches a verified ground truth category
   const verifiedCat = findVerifiedCategoryForTrait(selectedCommonality.trait, selectedCommonality.id);
+  const filteredVerifiedChars = getFilteredCharactersForCategory(verifiedCat, enabledMediaTypes);
   const themeName = formatThemeName(selectedCommonality.trait);
 
-  // If verified ground-truth exists with enough characters, return immediately in 0ms
-  if (verifiedCat && verifiedCat.characters.length >= Math.max(playerCount + 2, 6)) {
-    const verifiedChars = shuffleArray(verifiedCat.characters).map((c) => ({
+  // If verified ground-truth exists with enough media-filtered characters, return immediately in 0ms
+  if (verifiedCat && filteredVerifiedChars.length >= minVerifiedPool) {
+    const verifiedChars = shuffleArray(filteredVerifiedChars).map((c) => ({
       name: c.name,
       origin: c.origin,
       wikiSlug: c.wikiSlug,
       hint: c.hint,
+      mediaType: classifyCharacterMedia(c.name, c.origin, c.mediaType),
       imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(c.wikiSlug)}?width=400`,
     }));
 
@@ -275,7 +345,7 @@ async function generateRoundTheme(
     return resultTheme;
   }
 
-  // Deduplicate concurrent requests for the exact same commonality
+  // Deduplicate concurrent requests for the exact same commonality + media filter
   const existingGeneration = inFlightThemeGenerations.get(cacheKey);
   if (existingGeneration) {
     const shared = await existingGeneration;
@@ -287,16 +357,21 @@ async function generateRoundTheme(
   }
 
   const generationPromise = (async () => {
-    // Otherwise, use low-latency AI with a compact JSON schema to generate or enrich the deck
     const ai = getAI();
     if (ai) {
-      const targetCount = Math.min(Math.max(playerCount + 3, 8), 12);
-      const verifiedExamples = verifiedCat
-        ? `Examples: ${verifiedCat.characters.slice(0, 4).map(c => c.name).join(", ")}.\n`
-        : "";
+      const targetCount = Math.min(Math.max(safePlayerCount + 4, 10), 22);
+      const verifiedExamples =
+        filteredVerifiedChars.length > 0
+          ? `Examples: ${filteredVerifiedChars
+              .slice(0, 4)
+              .map((c) => c.name)
+              .join(", ")}.\n`
+          : "";
+      const mediaConstraint = buildMediaPromptConstraint(enabledMediaTypes);
 
-      const prompt = `Party game "Jest Guessing". Trait: "${selectedCommonality.trait}".
-${verifiedExamples}List ${targetCount} famous, widely recognizable characters (movies, TV, books, games, history) who STRICTLY and canonically have this exact trait. Never include characters who do not clearly match.
+      const prompt = `Party game "Jest Guessing" for ${safePlayerCount} players. Trait: "${selectedCommonality.trait}".
+${verifiedExamples}${mediaConstraint}
+List ${targetCount} famous, widely recognizable characters who STRICTLY and canonically have this exact trait. Never include obscure characters or characters from excluded media types.
 Return ONLY JSON: {"characters":[{"name":"Character Name","origin":"Franchise or World"}]}`;
 
       const text = await callGeminiSafe(ai, prompt);
@@ -304,48 +379,52 @@ Return ONLY JSON: {"characters":[{"name":"Character Name","origin":"Franchise or
         try {
           const cleaned = text.replace(/^\`\`\`json\s*/i, "").replace(/\`\`\`$/i, "").trim();
           const parsed = JSON.parse(cleaned);
-          if (parsed.characters && Array.isArray(parsed.characters) && parsed.characters.length >= 4) {
+          if (parsed.characters && Array.isArray(parsed.characters) && parsed.characters.length >= 2) {
             const seenNames = new Set<string>();
             const mergedChars: any[] = [];
 
-            if (verifiedCat) {
-              for (const c of verifiedCat.characters) {
-                seenNames.add(c.name.toLowerCase());
-                mergedChars.push({
-                  name: c.name,
-                  origin: c.origin,
-                  wikiSlug: c.wikiSlug,
-                  hint: c.hint,
-                  imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(c.wikiSlug)}?width=400`,
-                });
-              }
+            for (const c of filteredVerifiedChars) {
+              seenNames.add(c.name.toLowerCase());
+              mergedChars.push({
+                name: c.name,
+                origin: c.origin,
+                wikiSlug: c.wikiSlug,
+                hint: c.hint,
+                mediaType: classifyCharacterMedia(c.name, c.origin, c.mediaType),
+                imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(c.wikiSlug)}?width=400`,
+              });
             }
 
             for (const c of parsed.characters) {
               const name = String(c.name || "").trim();
+              const origin = String(c.origin || "Pop Culture").trim();
               const lower = name.toLowerCase();
-              if (lower && !seenNames.has(lower)) {
-                seenNames.add(lower);
-                const slug = c.wikiSlug || name.replace(/\s+/g, "_");
-                mergedChars.push({
-                  name,
-                  origin: String(c.origin || "Pop Culture").trim(),
-                  wikiSlug: slug,
-                  hint: c.hint || `Matches ${themeName}`,
-                  imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(slug)}?width=400`,
-                });
-              }
+              if (!lower || seenNames.has(lower)) continue;
+              if (!isCharacterAllowedForMedia({ name, origin }, enabledMediaTypes)) continue;
+
+              seenNames.add(lower);
+              const slug = c.wikiSlug || name.replace(/\s+/g, "_");
+              mergedChars.push({
+                name,
+                origin,
+                wikiSlug: slug,
+                hint: c.hint || `Matches ${themeName}`,
+                mediaType: classifyCharacterMedia(name, origin),
+                imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(slug)}?width=400`,
+              });
             }
 
-            const resultTheme = {
-              id: `commonality-${selectedCommonality.id}-${Date.now()}`,
-              commonalityId: selectedCommonality.id,
-              name: themeName,
-              characters: shuffleArray(mergedChars),
-            };
+            if (mergedChars.length >= Math.min(safePlayerCount, 4)) {
+              const resultTheme = {
+                id: `commonality-${selectedCommonality.id}-${Date.now()}`,
+                commonalityId: selectedCommonality.id,
+                name: themeName,
+                characters: shuffleArray(mergedChars),
+              };
 
-            themeCache.set(cacheKey, resultTheme);
-            return resultTheme;
+              themeCache.set(cacheKey, resultTheme);
+              return resultTheme;
+            }
           }
         } catch {
           // Fall through to fallback
@@ -353,31 +432,60 @@ Return ONLY JSON: {"characters":[{"name":"Character Name","origin":"Franchise or
       }
     }
 
-    // Graceful fallback: return verified category characters with a matching title so decree and characters never mismatch
-    const isExactFallback = Boolean(verifiedCat);
-    const fallbackCat =
-      verifiedCat || VERIFIED_CATEGORIES[Math.floor(Math.random() * VERIFIED_CATEGORIES.length)];
+    // Graceful fallback: prefer matching verified category filtered by media, else broadest category that fits media filter
+    const exactHasEnough = filteredVerifiedChars.length >= Math.min(safePlayerCount, 2);
+    let fallbackCat: VerifiedCategory = verifiedCat || VERIFIED_CATEGORIES[0];
+    let fallbackFiltered = filteredVerifiedChars;
 
-    const fallbackChars = shuffleArray(fallbackCat.characters).map((c) => ({
+    if (!exactHasEnough) {
+      const compatibleCats = VERIFIED_CATEGORIES.map((cat) => ({
+        cat,
+        chars: getFilteredCharactersForCategory(cat, enabledMediaTypes),
+      }))
+        .filter((entry) => entry.chars.length >= safePlayerCount)
+        .sort((a, b) => b.chars.length - a.chars.length);
+
+      if (compatibleCats.length > 0) {
+        const pickPool = compatibleCats.slice(0, Math.min(12, compatibleCats.length));
+        const chosen = pickPool[Math.floor(Math.random() * pickPool.length)];
+        fallbackCat = chosen.cat;
+        fallbackFiltered = chosen.chars;
+      } else {
+        const bestAny = VERIFIED_CATEGORIES.map((cat) => ({
+          cat,
+          chars: getFilteredCharactersForCategory(cat, enabledMediaTypes),
+        })).sort((a, b) => b.chars.length - a.chars.length)[0];
+        if (bestAny && bestAny.chars.length > 0) {
+          fallbackCat = bestAny.cat;
+          fallbackFiltered = bestAny.chars;
+        } else {
+          fallbackCat = VERIFIED_CATEGORIES[0];
+          fallbackFiltered = fallbackCat.characters;
+        }
+      }
+    }
+
+    const fallbackChars = shuffleArray(fallbackFiltered).map((c) => ({
       name: c.name,
       origin: c.origin,
       wikiSlug: c.wikiSlug,
       hint: c.hint,
+      mediaType: classifyCharacterMedia(c.name, c.origin, c.mediaType),
       imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(c.wikiSlug)}?width=400`,
     }));
 
-    const fallbackCommonalityId = isExactFallback
+    const fallbackCommonalityId = exactHasEnough
       ? selectedCommonality.id
       : fallbackCat.commonalityIds?.[0] ?? selectedCommonality.id;
 
     const fallbackResult = {
       id: `commonality-${fallbackCommonalityId}-${Date.now()}`,
       commonalityId: fallbackCommonalityId,
-      name: isExactFallback ? themeName : fallbackCat.name,
+      name: exactHasEnough ? themeName : fallbackCat.name,
       characters: fallbackChars,
     };
 
-    if (isExactFallback) {
+    if (exactHasEnough) {
       themeCache.set(cacheKey, fallbackResult);
     }
     return fallbackResult;
@@ -394,14 +502,21 @@ Return ONLY JSON: {"characters":[{"name":"Character Name","origin":"Franchise or
 // API: Generate round theme from random commonality + verified ground-truth + AI
 app.post("/api/round-theme", async (req, res) => {
   try {
-    const { 
-      players = [], 
-      excludeCommonalityIds = [], 
-      specificCommonalityId, 
-      specificTrait 
+    const {
+      players = [],
+      excludeCommonalityIds = [],
+      specificCommonalityId,
+      specificTrait,
+      mediaTypes,
     } = req.body || {};
     const count = Array.isArray(players) && players.length > 0 ? players.length : 4;
-    const theme = await generateRoundTheme(count, excludeCommonalityIds, specificCommonalityId, specificTrait);
+    const theme = await generateRoundTheme(
+      count,
+      excludeCommonalityIds,
+      specificCommonalityId,
+      specificTrait,
+      mediaTypes
+    );
     res.json(theme);
   } catch (err) {
     console.error("Error in /api/round-theme:", err);
@@ -417,82 +532,139 @@ function parseIdList(raw: unknown): number[] {
     .filter((n) => Number.isFinite(n) && n > 0);
 }
 
-// API: Get 3 fresh candidate commonalities for instant user selection (0 tokens, 0ms)
+// API: Get 3 fresh candidate commonalities optimized for playerCount and mediaTypes (0 tokens, 0ms)
 app.get("/api/candidate-commonalities", (req, res) => {
   try {
     const excludeIds = parseIdList(req.query.exclude);
     const recentIds = parseIdList(req.query.recent);
+    const rawCount = Number(req.query.playerCount);
+    const playerCount = Number.isFinite(rawCount) && rawCount >= 2 ? Math.min(30, Math.round(rawCount)) : 4;
+    const enabledMediaTypes = normalizeMediaTypes(req.query.mediaTypes);
+
     const excludeSet = new Set(excludeIds);
     const recentSet = new Set(recentIds);
     const recentOrder = new Map<number, number>();
     recentIds.forEach((id, idx) => recentOrder.set(id, idx));
 
     const aiAvailable = Boolean(getAI());
+    const minPreferredChars = Math.max(playerCount + 2, 6);
+    const minHardChars = Math.max(playerCount, 4);
+    const requireBroadOnly = playerCount >= 5;
 
-    // Build eligible catalog:
-    // - When Gemini AI is configured, all 174 commonalities in the catalog are eligible for maximum freshness.
-    // - When running without Gemini AI, use all 45+ strictly-matched verified commonalities (1 per category)
-    //   so every card has guaranteed accurate characters and no single topic gets double-weighted.
-    let eligibleCatalog: CommTrait[];
-    if (aiAvailable) {
-      eligibleCatalog = commonalitiesList;
-    } else {
+    // Build eligible catalog filtered by mediaTypes AND optimized for playerCount:
+    // - Always exclude traits whose requiredMedia has zero overlap with enabledMediaTypes.
+    // - For 5+ players, strictly require broad categories that fit many recognizable characters.
+    // - When running without Gemini AI, require enough media-filtered verified characters for all players (+ buffer).
+    const buildEligible = (strictBuffer: boolean, broadOnly: boolean): CommTrait[] => {
       const seenCatIds = new Set<string>();
-      eligibleCatalog = commonalitiesList.filter((c) => {
+      return commonalitiesList.filter((c) => {
         const cat = findVerifiedCategoryForTrait(c.trait, c.id);
-        if (!cat || seenCatIds.has(cat.id)) return false;
-        seenCatIds.add(cat.id);
+        if (!isCommonalityAllowedForMedia(c, cat, enabledMediaTypes)) return false;
+        if (broadOnly && !isCommonalityBroad(c, cat)) return false;
+
+        if (!aiAvailable) {
+          if (!cat || seenCatIds.has(cat.id)) return false;
+          const matchingCount = getFilteredCharactersForCategory(cat, enabledMediaTypes).length;
+          const needed = strictBuffer ? minPreferredChars : minHardChars;
+          if (matchingCount < needed) return false;
+          seenCatIds.add(cat.id);
+          return true;
+        }
+
+        // With AI available, if a commonality IS backed by a verified category, avoid duplicate topics
+        if (cat) {
+          if (seenCatIds.has(cat.id)) return false;
+          seenCatIds.add(cat.id);
+        }
         return true;
       });
-      if (eligibleCatalog.length < 3) {
-        eligibleCatalog = commonalitiesList;
-      }
+    };
+
+    let eligibleCatalog = buildEligible(true, requireBroadOnly);
+    if (eligibleCatalog.length < 3) {
+      eligibleCatalog = buildEligible(false, requireBroadOnly);
+    }
+    if (eligibleCatalog.length < 3) {
+      eligibleCatalog = buildEligible(false, false);
+    }
+    if (eligibleCatalog.length < 3) {
+      // Last-resort fallback: pick verified categories with the largest filtered character count
+      eligibleCatalog = VERIFIED_CATEGORIES.map((cat) => ({
+        comm: {
+          id: cat.commonalityIds?.[0] ?? 9000,
+          trait: cat.trait,
+          breadth: cat.breadth ?? "broad",
+        } as CommTrait,
+        count: getFilteredCharactersForCategory(cat, enabledMediaTypes).length,
+      }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 12)
+        .map((entry) => entry.comm);
     }
 
-    // Tier 1: Unplayed AND not recently shown (completely fresh!)
-    const freshPool = shuffleArray(
-      eligibleCatalog.filter((c) => !excludeSet.has(c.id) && !recentSet.has(c.id))
-    );
+    // Separate broad vs medium so even for 2-4 players, at least 2 of 3 decrees are guaranteed broad!
+    const broadCatalog = eligibleCatalog.filter((c) => {
+      const cat = findVerifiedCategoryForTrait(c.trait, c.id);
+      return isCommonalityBroad(c, cat);
+    });
 
-    // Tier 2: Unplayed, previously shown — prefer oldest shown first
-    const unplayedRecentPool = eligibleCatalog
-      .filter((c) => !excludeSet.has(c.id) && recentSet.has(c.id))
-      .sort((a, b) => (recentOrder.get(a.id) ?? 0) - (recentOrder.get(b.id) ?? 0));
+    const pickFromCatalog = (
+      catalog: CommTrait[],
+      limit: number,
+      orderedCandidates: CommTrait[],
+      pickedIds: Set<number>,
+      pickedVerifiedCatIds: Set<string>
+    ) => {
+      const freshPool = shuffleArray(
+        catalog.filter((c) => !excludeSet.has(c.id) && !recentSet.has(c.id))
+      );
+      const unplayedRecentPool = catalog
+        .filter((c) => !excludeSet.has(c.id) && recentSet.has(c.id))
+        .sort((a, b) => (recentOrder.get(a.id) ?? 0) - (recentOrder.get(b.id) ?? 0));
+      const immediateRecentSet = new Set(recentIds.slice(-6));
+      const wrapFreshPool = shuffleArray(
+        catalog.filter((c) => !immediateRecentSet.has(c.id))
+      );
+      const wrapFallbackPool = shuffleArray(catalog);
 
-    // Tier 3: Full catalog wrap-around (only if nearly all commonalities have been played),
-    // still avoiding the immediately previous 6 shown cards
-    const immediateRecentSet = new Set(recentIds.slice(-6));
-    const wrapFreshPool = shuffleArray(
-      eligibleCatalog.filter((c) => !immediateRecentSet.has(c.id))
-    );
-    const wrapFallbackPool = shuffleArray(eligibleCatalog);
+      const tryAddFrom = (list: CommTrait[]) => {
+        for (const item of list) {
+          if (orderedCandidates.length >= limit) break;
+          if (pickedIds.has(item.id)) continue;
+          const cat = findVerifiedCategoryForTrait(item.trait, item.id);
+          if (cat && pickedVerifiedCatIds.has(cat.id)) continue;
+          pickedIds.add(item.id);
+          if (cat) pickedVerifiedCatIds.add(cat.id);
+          orderedCandidates.push(item);
+        }
+      };
+
+      tryAddFrom(freshPool);
+      tryAddFrom(unplayedRecentPool);
+      tryAddFrom(wrapFreshPool);
+      tryAddFrom(wrapFallbackPool);
+    };
 
     const orderedCandidates: CommTrait[] = [];
     const pickedIds = new Set<number>();
     const pickedVerifiedCatIds = new Set<string>();
 
-    const tryAddFrom = (list: CommTrait[]) => {
-      for (const item of list) {
-        if (orderedCandidates.length >= 3) break;
-        if (pickedIds.has(item.id)) continue;
-        const cat = findVerifiedCategoryForTrait(item.trait, item.id);
-        if (cat && pickedVerifiedCatIds.has(cat.id)) continue;
-        pickedIds.add(item.id);
-        if (cat) pickedVerifiedCatIds.add(cat.id);
-        orderedCandidates.push(item);
-      }
-    };
+    // Guarantee broad decrees: all 3 for 5+ players, at least 2 of 3 for 2-4 players
+    const broadSlots = requireBroadOnly ? 3 : 2;
+    if (broadCatalog.length > 0) {
+      pickFromCatalog(broadCatalog, broadSlots, orderedCandidates, pickedIds, pickedVerifiedCatIds);
+    }
+    pickFromCatalog(eligibleCatalog, 3, orderedCandidates, pickedIds, pickedVerifiedCatIds);
 
-    tryAddFrom(freshPool);
-    tryAddFrom(unplayedRecentPool);
-    tryAddFrom(wrapFreshPool);
-    tryAddFrom(wrapFallbackPool);
-
-    const candidates = orderedCandidates.slice(0, 3).map((c) => ({
-      id: c.id,
-      trait: c.trait,
-      formattedName: formatThemeName(c.trait),
-    }));
+    const candidates = shuffleArray(orderedCandidates.slice(0, 3)).map((c) => {
+      const cat = findVerifiedCategoryForTrait(c.trait, c.id);
+      return {
+        id: c.id,
+        trait: c.trait,
+        formattedName: formatThemeName(c.trait),
+        breadth: isCommonalityBroad(c, cat) ? "broad" : "medium",
+      };
+    });
 
     res.json({
       candidates,
@@ -504,39 +676,49 @@ app.get("/api/candidate-commonalities", (req, res) => {
   }
 });
 
-// API: Dedicated endpoint to get a single fresh, never-before-seen character matching a trait
+// API: Dedicated endpoint to get a single fresh, never-before-seen character matching a trait and media filter
 app.post("/api/reroll-character", async (req, res) => {
   try {
-    const { trait = "", commonalityId, excludeSlugs = [], excludeNames = [] } = req.body || {};
+    const {
+      trait = "",
+      commonalityId,
+      excludeSlugs = [],
+      excludeNames = [],
+      mediaTypes,
+    } = req.body || {};
+    const enabledMediaTypes = normalizeMediaTypes(mediaTypes);
     const excludeSet = new Set<string>([
       ...excludeSlugs.map((s: string) => String(s).toLowerCase()),
       ...excludeNames.map((n: string) => String(n).toLowerCase()),
     ]);
 
-    // Check verified categories first
+    // Check verified categories first (filtered by mediaTypes)
     const cat = findVerifiedCategoryForTrait(
       trait,
       typeof commonalityId === "number" ? commonalityId : undefined
     );
     if (cat) {
-      const candidates = cat.characters.filter(
-        c => !excludeSet.has(c.wikiSlug.toLowerCase()) && !excludeSet.has(c.name.toLowerCase())
+      const candidates = getFilteredCharactersForCategory(cat, enabledMediaTypes).filter(
+        (c) => !excludeSet.has(c.wikiSlug.toLowerCase()) && !excludeSet.has(c.name.toLowerCase())
       );
       if (candidates.length > 0) {
         const pick = candidates[Math.floor(Math.random() * candidates.length)];
         return res.json({
           character: {
             ...pick,
+            mediaType: classifyCharacterMedia(pick.name, pick.origin, pick.mediaType),
             imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(pick.wikiSlug)}?width=400`,
           },
         });
       }
     }
 
-    // Try Gemini AI for a guaranteed fresh character
+    // Try Gemini AI for a guaranteed fresh character matching the media filter
     const ai = getAI();
     if (ai) {
+      const mediaConstraint = buildMediaPromptConstraint(enabledMediaTypes);
       const prompt = `Party game "Jest Guessing". Trait: "${trait}".
+${mediaConstraint}
 Give ONE famous, recognizable character who STRICTLY has this trait and is NOT in: ${Array.from(excludeSet).slice(0, 50).join(", ")}.
 Return ONLY JSON: {"name":"Character Name","origin":"Franchise or World"}`;
 
@@ -546,14 +728,20 @@ Return ONLY JSON: {"name":"Character Name","origin":"Franchise or World"}`;
           const cleaned = text.replace(/^\`\`\`json\s*/i, "").replace(/\`\`\`$/i, "").trim();
           const parsed = JSON.parse(cleaned);
           const name = String(parsed.name || "").trim();
-          if (name && !excludeSet.has(name.toLowerCase())) {
+          const origin = String(parsed.origin || "Pop Culture").trim();
+          if (
+            name &&
+            !excludeSet.has(name.toLowerCase()) &&
+            isCharacterAllowedForMedia({ name, origin }, enabledMediaTypes)
+          ) {
             const slug = parsed.wikiSlug || name.replace(/\s+/g, "_");
             return res.json({
               character: {
                 name,
-                origin: String(parsed.origin || "Pop Culture").trim(),
+                origin,
                 wikiSlug: slug,
                 hint: parsed.hint || `Matches ${trait}`,
+                mediaType: classifyCharacterMedia(name, origin),
                 imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(slug)}?width=400`,
               },
             });
@@ -564,9 +752,11 @@ Return ONLY JSON: {"name":"Character Name","origin":"Franchise or World"}`;
       }
     }
 
-    // Graceful fallback from known characters
+    // Graceful fallback from known characters filtered by enabledMediaTypes
     const fallbackCand = topCharactersList.find(
-      (c) => !excludeSet.has(c.name.toLowerCase())
+      (c) =>
+        !excludeSet.has(c.name.toLowerCase()) &&
+        isCharacterAllowedForMedia({ name: c.name, origin: c.origin }, enabledMediaTypes)
     );
     if (fallbackCand) {
       return res.json({
@@ -575,6 +765,7 @@ Return ONLY JSON: {"name":"Character Name","origin":"Franchise or World"}`;
           origin: fallbackCand.origin,
           wikiSlug: fallbackCand.name.replace(/\s+/g, "_"),
           hint: `Famous figure from ${fallbackCand.origin}`,
+          mediaType: classifyCharacterMedia(fallbackCand.name, fallbackCand.origin),
           imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(fallbackCand.name.replace(/\s+/g, "_"))}?width=400`,
         },
       });

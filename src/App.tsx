@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Player, ThemePack, GameStage, CandidateCommonality } from './types';
+import { Player, ThemePack, GameStage, CandidateCommonality, MediaType } from './types';
 import { LandingScreen } from './components/LandingScreen';
 import { SetupScreen } from './components/SetupScreen';
 import { PrivacyInterstitialScreen } from './components/PrivacyInterstitialScreen';
@@ -18,10 +18,31 @@ import { RulesOverlay } from './components/RulesOverlay';
 import { LatencyTipsOverlay } from './components/LatencyTipsOverlay';
 import { EndRoundModal } from './components/EndRoundModal';
 import { VERIFIED_CATEGORIES } from './data/verifiedCharacterSets';
+import {
+  ALL_MEDIA_TYPES,
+  isCharacterAllowedForMedia,
+  normalizeMediaTypes,
+} from './data/mediaTypes';
 
 const PLAYED_COMMONALITIES_STORAGE_KEY = 'jest_guessing_played_commonalities_v2';
 const RECENT_COMMONALITIES_STORAGE_KEY = 'jest_guessing_recent_commonalities_v2';
-const DECK_CACHE_STORAGE_KEY = 'jest_guessing_deck_cache_v1';
+const DECK_CACHE_STORAGE_KEY = 'jest_guessing_deck_cache_v2';
+const MEDIA_TYPES_STORAGE_KEY = 'jest_guessing_media_types_v1';
+
+function buildMediaKey(mediaTypes: MediaType[]): string {
+  return [...mediaTypes].sort().join(',');
+}
+
+function loadStoredMediaTypes(): MediaType[] {
+  try {
+    const raw = localStorage.getItem(MEDIA_TYPES_STORAGE_KEY);
+    if (!raw) return [...ALL_MEDIA_TYPES];
+    const parsed = JSON.parse(raw);
+    return normalizeMediaTypes(parsed);
+  } catch {
+    return [...ALL_MEDIA_TYPES];
+  }
+}
 
 function shuffleArray<T>(items: T[]): T[] {
   const arr = [...items];
@@ -52,19 +73,19 @@ function saveStoredIdList(key: string, ids: number[]) {
   }
 }
 
-function loadSessionDeckCache(): Record<number, ThemePack> {
+function loadSessionDeckCache(): Record<string, ThemePack> {
   try {
     const raw = sessionStorage.getItem(DECK_CACHE_STORAGE_KEY);
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return {};
-    return parsed as Record<number, ThemePack>;
+    return parsed as Record<string, ThemePack>;
   } catch {
     return {};
   }
 }
 
-function saveSessionDeckCache(cache: Record<number, ThemePack>) {
+function saveSessionDeckCache(cache: Record<string, ThemePack>) {
   try {
     const entries = Object.entries(cache).slice(-24);
     sessionStorage.setItem(DECK_CACHE_STORAGE_KEY, JSON.stringify(Object.fromEntries(entries)));
@@ -75,7 +96,8 @@ function saveSessionDeckCache(cache: Record<number, ThemePack>) {
 
 function getLocalVerifiedThemeForCommonality(
   commChoice: CandidateCommonality | null | undefined,
-  minCharacters: number = 4
+  minCharacters: number = 4,
+  enabledMediaTypes: MediaType[] = ALL_MEDIA_TYPES
 ): ThemePack | null {
   if (!commChoice) return null;
   const traitLower = commChoice.trait.trim().toLowerCase();
@@ -88,7 +110,13 @@ function getLocalVerifiedThemeForCommonality(
       c.name.toLowerCase() === nameLower
   );
 
-  if (!matchedCat || matchedCat.characters.length < Math.max(minCharacters, 4)) {
+  if (!matchedCat) return null;
+
+  const filteredChars = matchedCat.characters.filter((c) =>
+    isCharacterAllowedForMedia(c, enabledMediaTypes)
+  );
+
+  if (filteredChars.length < Math.max(minCharacters, 4)) {
     return null;
   }
 
@@ -96,53 +124,105 @@ function getLocalVerifiedThemeForCommonality(
     id: `${matchedCat.id}-${commChoice.id}`,
     commonalityId: commChoice.id,
     name: commChoice.formattedName || matchedCat.name,
-    characters: matchedCat.characters,
+    characters: filteredChars,
   };
 }
 
 function getLocalCandidateCommonalities(
   excludeIds: number[] = [],
-  recentIds: number[] = []
+  recentIds: number[] = [],
+  playerCount: number = 4,
+  enabledMediaTypes: MediaType[] = ALL_MEDIA_TYPES
 ): CandidateCommonality[] {
   const excludeSet = new Set(excludeIds);
   const recentSet = new Set(recentIds);
   const recentOrder = new Map<number, number>();
   recentIds.forEach((id, idx) => recentOrder.set(id, idx));
 
-  const indexed = VERIFIED_CATEGORIES.map((cat, idx) => ({
-    id: cat.commonalityIds?.[0] ?? idx + 1000,
-    trait: cat.trait,
-    formattedName: cat.name,
-  }));
+  const safePlayerCount = Math.max(2, playerCount || 4);
+  const minPreferred = Math.max(safePlayerCount + 2, 6);
+  const minHard = Math.max(safePlayerCount, 4);
+  const requireBroadOnly = safePlayerCount >= 5;
 
-  const freshPool = shuffleArray(
-    indexed.filter((c) => !excludeSet.has(c.id) && !recentSet.has(c.id))
+  const scored = VERIFIED_CATEGORIES.map((cat, idx) => {
+    const allowedMedia =
+      !cat.requiredMedia ||
+      cat.requiredMedia.length === 0 ||
+      cat.requiredMedia.some((m) => enabledMediaTypes.includes(m));
+    const filteredCount = allowedMedia
+      ? cat.characters.filter((c) => isCharacterAllowedForMedia(c, enabledMediaTypes)).length
+      : 0;
+    return {
+      item: {
+        id: cat.commonalityIds?.[0] ?? idx + 1000,
+        trait: cat.trait,
+        formattedName: cat.name,
+        breadth: cat.breadth ?? 'medium',
+      } as CandidateCommonality,
+      isBroad: cat.breadth === 'broad',
+      filteredCount,
+      allowedMedia,
+    };
+  });
+
+  let eligible = scored.filter(
+    (s) => s.allowedMedia && s.filteredCount >= minPreferred && (!requireBroadOnly || s.isBroad)
   );
-  const unplayedRecentPool = indexed
-    .filter((c) => !excludeSet.has(c.id) && recentSet.has(c.id))
-    .sort((a, b) => (recentOrder.get(a.id) ?? 0) - (recentOrder.get(b.id) ?? 0));
-  const immediateRecent = new Set(recentIds.slice(-6));
-  const wrapFreshPool = shuffleArray(indexed.filter((c) => !immediateRecent.has(c.id)));
-  const wrapFallbackPool = shuffleArray(indexed);
+  if (eligible.length < 3) {
+    eligible = scored.filter(
+      (s) => s.allowedMedia && s.filteredCount >= minHard && (!requireBroadOnly || s.isBroad)
+    );
+  }
+  if (eligible.length < 3) {
+    eligible = scored.filter((s) => s.allowedMedia && s.filteredCount >= minHard);
+  }
+  if (eligible.length < 3) {
+    eligible = [...scored].sort((a, b) => b.filteredCount - a.filteredCount).slice(0, 12);
+  }
+
+  const pickFrom = (
+    poolEntries: typeof eligible,
+    limit: number,
+    picked: CandidateCommonality[],
+    pickedIds: Set<number>
+  ) => {
+    const indexed = poolEntries.map((e) => e.item);
+    const freshPool = shuffleArray(
+      indexed.filter((c) => !excludeSet.has(c.id) && !recentSet.has(c.id))
+    );
+    const unplayedRecentPool = indexed
+      .filter((c) => !excludeSet.has(c.id) && recentSet.has(c.id))
+      .sort((a, b) => (recentOrder.get(a.id) ?? 0) - (recentOrder.get(b.id) ?? 0));
+    const immediateRecent = new Set(recentIds.slice(-6));
+    const wrapFreshPool = shuffleArray(indexed.filter((c) => !immediateRecent.has(c.id)));
+    const wrapFallbackPool = shuffleArray(indexed);
+
+    const takeFrom = (list: CandidateCommonality[]) => {
+      for (const item of list) {
+        if (picked.length >= limit) break;
+        if (pickedIds.has(item.id)) continue;
+        pickedIds.add(item.id);
+        picked.push(item);
+      }
+    };
+
+    takeFrom(freshPool);
+    takeFrom(unplayedRecentPool);
+    takeFrom(wrapFreshPool);
+    takeFrom(wrapFallbackPool);
+  };
 
   const picked: CandidateCommonality[] = [];
   const pickedIds = new Set<number>();
 
-  const takeFrom = (list: CandidateCommonality[]) => {
-    for (const item of list) {
-      if (picked.length >= 3) break;
-      if (pickedIds.has(item.id)) continue;
-      pickedIds.add(item.id);
-      picked.push(item);
-    }
-  };
+  const broadOnly = eligible.filter((e) => e.isBroad);
+  const broadSlots = requireBroadOnly ? 3 : 2;
+  if (broadOnly.length > 0) {
+    pickFrom(broadOnly, broadSlots, picked, pickedIds);
+  }
+  pickFrom(eligible, 3, picked, pickedIds);
 
-  takeFrom(freshPool);
-  takeFrom(unplayedRecentPool);
-  takeFrom(wrapFreshPool);
-  takeFrom(wrapFallbackPool);
-
-  return picked;
+  return shuffleArray(picked);
 }
 
 export default function App() {
@@ -159,6 +239,12 @@ export default function App() {
     }
     return [];
   });
+
+  // Enabled media types for filtering characters (defaults to all 8 media types)
+  const [enabledMediaTypes, setEnabledMediaTypes] = useState<MediaType[]>(() =>
+    loadStoredMediaTypes()
+  );
+  const enabledMediaTypesRef = useRef<MediaType[]>(enabledMediaTypes);
 
   const [roundNumber, setRoundNumber] = useState<number>(1);
   const [activeTheme, setActiveTheme] = useState<ThemePack | null>(null);
@@ -192,15 +278,18 @@ export default function App() {
   const [candidateCommonalities, setCandidateCommonalities] = useState<CandidateCommonality[]>(() =>
     getLocalCandidateCommonalities(
       loadStoredIdList(PLAYED_COMMONALITIES_STORAGE_KEY),
-      loadStoredIdList(RECENT_COMMONALITIES_STORAGE_KEY)
+      loadStoredIdList(RECENT_COMMONALITIES_STORAGE_KEY),
+      4,
+      loadStoredMediaTypes()
     )
   );
   const [selectedCommonality, setSelectedCommonality] = useState<CandidateCommonality | null>(null);
 
-  // Deck Cache for EACH candidate commonality sitting in memory (+ sessionStorage) for 0ms instant launch
-  const candidateDeckCacheRef = useRef<Record<number, ThemePack>>(loadSessionDeckCache());
-  const inFlightDeckPromisesRef = useRef<Map<number, Promise<ThemePack | null>>>(new Map());
+  // Deck Cache keyed by `${commonalityId}::${mediaKey}` for 0ms instant launch
+  const candidateDeckCacheRef = useRef<Record<string, ThemePack>>(loadSessionDeckCache());
+  const inFlightDeckPromisesRef = useRef<Map<string, Promise<ThemePack | null>>>(new Map());
   const nextCandidatesPreparedRef = useRef<boolean>(false);
+  const lastFetchedContextRef = useRef<string>('');
 
   // Initial reveal pass & Live Table hub mechanics
   const [initialPassRemainingIds, setInitialPassRemainingIds] = useState<string[]>([]);
@@ -222,6 +311,16 @@ export default function App() {
       // ignore
     }
   }, [players]);
+
+  // Sync enabled media types to local storage and ref
+  useEffect(() => {
+    enabledMediaTypesRef.current = enabledMediaTypes;
+    try {
+      localStorage.setItem(MEDIA_TYPES_STORAGE_KEY, JSON.stringify(enabledMediaTypes));
+    } catch {
+      // ignore
+    }
+  }, [enabledMediaTypes]);
 
   const recordPlayedCommonality = (id?: number) => {
     if (!id || !Number.isFinite(id)) return;
@@ -245,31 +344,35 @@ export default function App() {
   };
 
   // Single deduplicated deck fetcher:
-  // 1) 0ms memory/session cache hit
-  // 2) 0ms local verified ground-truth hit (zero network)
+  // 1) 0ms memory/session cache hit (keyed by commonality + media filter)
+  // 2) 0ms local verified ground-truth hit (zero network, filtered by media)
   // 3) Reuses existing in-flight promise (never fires duplicate API calls!)
   // 4) Fetches /api/round-theme once and caches result
   const fetchDeckForCommonality = (
     cand: CandidateCommonality,
-    playerCount: number
+    playerCount: number,
+    mediaTypesOverride?: MediaType[]
   ): Promise<ThemePack | null> => {
+    const activeMedia = mediaTypesOverride || enabledMediaTypesRef.current;
+    const mediaKey = buildMediaKey(activeMedia);
+    const cacheKey = `${cand.id}::${mediaKey}`;
     const neededChars = Math.max(playerCount, 4);
 
     // 1. Memory / sessionStorage cache hit (0ms)
-    const cached = candidateDeckCacheRef.current[cand.id];
+    const cached = candidateDeckCacheRef.current[cacheKey];
     if (cached && cached.characters && cached.characters.length >= neededChars) {
       return Promise.resolve(cached);
     }
 
     // 2. Bundled local verified deck hit (0ms, zero network)
-    const localVerified = getLocalVerifiedThemeForCommonality(cand, neededChars);
+    const localVerified = getLocalVerifiedThemeForCommonality(cand, neededChars, activeMedia);
     if (localVerified) {
-      candidateDeckCacheRef.current[cand.id] = localVerified;
+      candidateDeckCacheRef.current[cacheKey] = localVerified;
       return Promise.resolve(localVerified);
     }
 
-    // 3. Reuse an existing in-flight promise for this exact commonality
-    const existing = inFlightDeckPromisesRef.current.get(cand.id);
+    // 3. Reuse an existing in-flight promise for this exact commonality + media filter
+    const existing = inFlightDeckPromisesRef.current.get(cacheKey);
     if (existing) {
       return existing;
     }
@@ -291,13 +394,14 @@ export default function App() {
             excludeCommonalityIds: playedCommonalityIdsRef.current,
             specificCommonalityId: cand.id,
             specificTrait: cand.trait,
+            mediaTypes: activeMedia,
           }),
         });
         if (res.ok) {
           const theme: ThemePack = await res.json();
           if (theme && theme.characters && theme.characters.length > 0) {
             if (!theme.commonalityId || theme.commonalityId === cand.id) {
-              candidateDeckCacheRef.current[cand.id] = theme;
+              candidateDeckCacheRef.current[cacheKey] = theme;
               saveSessionDeckCache(candidateDeckCacheRef.current);
             }
             return theme;
@@ -306,28 +410,38 @@ export default function App() {
       } catch {
         // Silently ignore prefetch failures; caller handles fallback
       } finally {
-        inFlightDeckPromisesRef.current.delete(cand.id);
+        inFlightDeckPromisesRef.current.delete(cacheKey);
       }
       return null;
     })();
 
-    inFlightDeckPromisesRef.current.set(cand.id, promise);
+    inFlightDeckPromisesRef.current.set(cacheKey, promise);
     return promise;
   };
 
-  // Load candidate commonalities from catalog (with instant local fallback), excluding played & recently shown IDs
-  const fetchCandidateCommonalities = async (extraRecentIds: number[] = []) => {
+  // Load candidate commonalities from catalog optimized for player count & media filters
+  const fetchCandidateCommonalities = async (
+    extraRecentIds: number[] = [],
+    playerCountOverride?: number,
+    mediaTypesOverride?: MediaType[]
+  ) => {
     if (extraRecentIds.length > 0) {
       recordRecentCommonalities(extraRecentIds);
     }
 
     const excludeIds = playedCommonalityIdsRef.current;
     const recentIds = recentCommonalityIdsRef.current;
+    const activeMedia = mediaTypesOverride || enabledMediaTypesRef.current;
+    const targetPlayerCount = Math.max(2, playerCountOverride ?? (players.length || 4));
+    const contextSignature = `${targetPlayerCount}::${buildMediaKey(activeMedia)}`;
+    lastFetchedContextRef.current = contextSignature;
 
     try {
       const params = new URLSearchParams();
       if (excludeIds.length > 0) params.set('exclude', excludeIds.join(','));
       if (recentIds.length > 0) params.set('recent', recentIds.join(','));
+      params.set('playerCount', String(targetPlayerCount));
+      params.set('mediaTypes', activeMedia.join(','));
       const res = await fetch(`/api/candidate-commonalities?${params.toString()}`);
       if (res.ok) {
         const data = await res.json();
@@ -343,7 +457,12 @@ export default function App() {
     } catch (err) {
       console.warn('Failed to fetch candidate commonalities, using local verified catalog:', err);
     }
-    const localCands = getLocalCandidateCommonalities(excludeIds, recentIds);
+    const localCands = getLocalCandidateCommonalities(
+      excludeIds,
+      recentIds,
+      targetPlayerCount,
+      activeMedia
+    );
     setCandidateCommonalities(localCands);
     setSelectedCommonality(localCands[0] || null);
   };
@@ -352,6 +471,16 @@ export default function App() {
   useEffect(() => {
     fetchCandidateCommonalities();
   }, []);
+
+  // Re-optimize candidate commonalities whenever player count or media filters change on Setup
+  useEffect(() => {
+    if (stage !== 'setup') return;
+    const targetCount = Math.max(2, players.length || 4);
+    const sig = `${targetCount}::${buildMediaKey(enabledMediaTypes)}`;
+    if (lastFetchedContextRef.current !== sig) {
+      void fetchCandidateCommonalities([], targetCount, enabledMediaTypes);
+    }
+  }, [stage, players.length, enabledMediaTypes]);
 
   // Mark candidates as recently shown once the player actually views them on the Choose Commonality screen
   useEffect(() => {
@@ -366,15 +495,17 @@ export default function App() {
     if (candidateCommonalities.length === 0) return;
     const targetCount = Math.max(players.length, 6);
     void Promise.allSettled(
-      candidateCommonalities.map((cand) => fetchDeckForCommonality(cand, targetCount))
+      candidateCommonalities.map((cand) =>
+        fetchDeckForCommonality(cand, targetCount, enabledMediaTypes)
+      )
     );
-  }, [candidateCommonalities, players.length]);
+  }, [candidateCommonalities, players.length, enabledMediaTypes]);
 
   // While players celebrate and read the Scoreboard, quietly draw & pre-warm the next round's 3 decrees
   useEffect(() => {
     if (stage === 'scoreboard' && !nextCandidatesPreparedRef.current) {
       nextCandidatesPreparedRef.current = true;
-      void fetchCandidateCommonalities();
+      void fetchCandidateCommonalities([], Math.max(2, players.length || 4), enabledMediaTypes);
     }
   }, [stage]);
 
@@ -390,19 +521,22 @@ export default function App() {
 
     const commChoice = chosenCommonality !== undefined ? chosenCommonality : selectedCommonality;
     const neededChars = Math.max(targetPlayers.length, 4);
+    const activeMedia = enabledMediaTypesRef.current;
+    const mediaKey = buildMediaKey(activeMedia);
 
     // 1. Instant 0ms launch from in-memory / sessionStorage cache
     if (commChoice) {
-      const cached = candidateDeckCacheRef.current[commChoice.id];
+      const cacheKey = `${commChoice.id}::${mediaKey}`;
+      const cached = candidateDeckCacheRef.current[cacheKey];
       if (cached && cached.characters && cached.characters.length >= neededChars) {
         handleStartRound(cached, targetPlayers, commChoice);
         return;
       }
 
       // 2. Instant 0ms launch from bundled local verified deck (zero network round-trip)
-      const localVerified = getLocalVerifiedThemeForCommonality(commChoice, neededChars);
+      const localVerified = getLocalVerifiedThemeForCommonality(commChoice, neededChars, activeMedia);
       if (localVerified) {
-        candidateDeckCacheRef.current[commChoice.id] = localVerified;
+        candidateDeckCacheRef.current[cacheKey] = localVerified;
         handleStartRound(localVerified, targetPlayers, commChoice);
         return;
       }
@@ -422,7 +556,7 @@ export default function App() {
     try {
       // 3. If a commonality was chosen, await the deduplicated in-flight prefetch (or start one cleanly)
       if (commChoice) {
-        const theme = await fetchDeckForCommonality(commChoice, targetPlayers.length);
+        const theme = await fetchDeckForCommonality(commChoice, targetPlayers.length, activeMedia);
         if (theme && theme.characters && theme.characters.length > 0) {
           handleStartRound(theme, targetPlayers, commChoice);
           return;
@@ -435,6 +569,7 @@ export default function App() {
           body: JSON.stringify({
             players: targetPlayers.map((p) => ({ id: p.id, name: p.name })),
             excludeCommonalityIds: playedCommonalityIdsRef.current,
+            mediaTypes: activeMedia,
           }),
         });
 
@@ -448,7 +583,7 @@ export default function App() {
       }
 
       // Local fallback matching chosen commonality if API fails
-      const matchedFallback = getLocalVerifiedThemeForCommonality(commChoice, 4);
+      const matchedFallback = getLocalVerifiedThemeForCommonality(commChoice, 4, activeMedia);
       if (matchedFallback) {
         handleStartRound(matchedFallback, targetPlayers, commChoice);
         return;
@@ -456,10 +591,19 @@ export default function App() {
 
       const { CURATED_THEMES } = await import('./data/themes');
       const fallback = CURATED_THEMES[Math.floor(Math.random() * CURATED_THEMES.length)];
-      handleStartRound(fallback, targetPlayers, commChoice);
+      const filteredFallbackChars = fallback.characters.filter((c) =>
+        isCharacterAllowedForMedia(c, activeMedia)
+      );
+      handleStartRound(
+        filteredFallbackChars.length >= 2
+          ? { ...fallback, characters: filteredFallbackChars }
+          : fallback,
+        targetPlayers,
+        commChoice
+      );
     } catch (err) {
       console.error('Error starting round with random commonality:', err);
-      const matchedFallback = getLocalVerifiedThemeForCommonality(commChoice, 4);
+      const matchedFallback = getLocalVerifiedThemeForCommonality(commChoice, 4, activeMedia);
       if (matchedFallback) {
         handleStartRound(matchedFallback, targetPlayers, commChoice);
         return;
@@ -812,6 +956,7 @@ export default function App() {
           commonalityId: activeTheme.commonalityId,
           excludeSlugs: Array.from(updatedSeen),
           excludeNames: Array.from(updatedSeen),
+          mediaTypes: enabledMediaTypesRef.current,
         }),
       });
 
@@ -863,7 +1008,13 @@ export default function App() {
         {stage === 'setup' && (
           <SetupScreen
             players={players}
+            enabledMediaTypes={enabledMediaTypes}
             onUpdatePlayers={setPlayers}
+            onUpdateMediaTypes={(nextMedia) => {
+              const normalized = normalizeMediaTypes(nextMedia);
+              enabledMediaTypesRef.current = normalized;
+              setEnabledMediaTypes(normalized);
+            }}
             onClearScores={() => {
               setPlayers((prev) => prev.map((p) => ({ ...p, score: 0 })));
               setRoundNumber(1);
@@ -871,10 +1022,17 @@ export default function App() {
             }}
             onProceedToCommonalities={(finalPlayers) => {
               setPlayers(finalPlayers);
-              setStage('commonality_selection');
-              if (finalPlayers.length >= 2 && selectedCommonality) {
-                void fetchDeckForCommonality(selectedCommonality, finalPlayers.length);
+              const sig = `${Math.max(2, finalPlayers.length)}::${buildMediaKey(enabledMediaTypesRef.current)}`;
+              if (lastFetchedContextRef.current !== sig) {
+                void fetchCandidateCommonalities([], finalPlayers.length, enabledMediaTypesRef.current);
+              } else if (finalPlayers.length >= 2 && selectedCommonality) {
+                void fetchDeckForCommonality(
+                  selectedCommonality,
+                  finalPlayers.length,
+                  enabledMediaTypesRef.current
+                );
               }
+              setStage('commonality_selection');
             }}
             onBackToLanding={() => setStage('landing')}
             onOpenRules={() => setShowRules(true)}
@@ -889,11 +1047,15 @@ export default function App() {
             onSelectCommonality={(c) => {
               setSelectedCommonality(c);
               if (c && players.length >= 2) {
-                void fetchDeckForCommonality(c, players.length);
+                void fetchDeckForCommonality(c, players.length, enabledMediaTypesRef.current);
               }
             }}
             onRefreshCandidates={() =>
-              fetchCandidateCommonalities(candidateCommonalities.map((c) => c.id))
+              fetchCandidateCommonalities(
+                candidateCommonalities.map((c) => c.id),
+                Math.max(2, players.length || 4),
+                enabledMediaTypesRef.current
+              )
             }
             onConfirmAndStart={(chosen) => {
               handleStartRandomRound(players, chosen);

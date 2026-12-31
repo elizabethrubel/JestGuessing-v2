@@ -1,21 +1,68 @@
+import type { MediaType } from '../types';
+import { BROAD_VERIFIED_CATEGORIES } from './broadVerifiedCategories';
+
 export interface VerifiedCharacter {
   name: string;
   origin: string;
   wikiSlug: string;
   hint: string;
   traitVerification?: string;
+  mediaType?: MediaType;
 }
 
 export interface VerifiedCategory {
   id: string;
   commonalityIds?: number[];
+  breadth?: 'broad' | 'medium';
+  requiredMedia?: MediaType[];
   keywords: string[];
   trait: string;
   name: string;
   characters: VerifiedCharacter[];
 }
 
-export const VERIFIED_CATEGORIES: VerifiedCategory[] = [
+const LEGACY_BROAD_CATEGORY_IDS = new Set([
+  'glasses-spectacles-goggles',
+  'iconic-hats',
+  'bald-hairless',
+  'masks-helmets-disguises',
+  'sleuths-and-detectives',
+  'magic-wizards-witches',
+  'fathers',
+  'food-culinary',
+  'green-design',
+  'blue-design',
+  'legendary-weapons',
+  'scars-eyepatches',
+  'animal-companions',
+  'iconic-capes-cloaks',
+  'canonical-romance',
+  'iconic-vehicles',
+  'morally-grey-antiheroes',
+  'redeemed-villains',
+  'resurrected-characters',
+  'brand-mascots',
+  'food-obsessed',
+  'mad-scientists',
+  'white-gloves',
+  'purple-pink-design',
+  'aquatic-underwater',
+  'purely-evil-villains',
+  'ghosts-spirits',
+  'emotional-androids',
+  'vampires',
+  'aliens-on-earth',
+  'secret-identities',
+  'signature-laugh',
+  'comic-relief-sidekicks',
+  'famous-catchphrase',
+  'politicians',
+  'city-protectors',
+  'shapeshifters',
+  'horns-wings-appendages',
+]);
+
+const BASE_VERIFIED_CATEGORIES: VerifiedCategory[] = [
   {
     id: 'glasses-spectacles-goggles',
     commonalityIds: [72],
@@ -1061,3 +1108,11 @@ export const VERIFIED_CATEGORIES: VerifiedCategory[] = [
   },
 ];
 
+export const VERIFIED_CATEGORIES: VerifiedCategory[] = [
+  ...BROAD_VERIFIED_CATEGORIES,
+  ...BASE_VERIFIED_CATEGORIES.map((cat) => ({
+    ...cat,
+    breadth: cat.breadth ?? (LEGACY_BROAD_CATEGORY_IDS.has(cat.id) ? 'broad' : 'medium'),
+    requiredMedia: cat.requiredMedia ?? (cat.id === 'brand-mascots' ? ['real_world'] : undefined),
+  })),
+];

@@ -66,15 +66,13 @@ export const RoundHubScreen: React.FC<RoundHubScreenProps> = ({
       <div className="my-auto py-1 sm:py-2 flex-1 flex flex-col min-h-0 lg:grid lg:grid-cols-12 lg:gap-10 lg:items-center w-full overflow-hidden">
         {/* Left Column (Desktop) / Top Header (Mobile): Active Commonality */}
         <div className="lg:col-span-5 text-center lg:text-left space-y-1.5 sm:space-y-2.5 mb-2.5 lg:mb-0 shrink-0 flex flex-col items-center lg:items-start">
-          <img
-            src={isLastTurnRound ? '/assets/illus-moon-frog.png' : '/assets/illus-owl-scholar.png'}
-            alt={
-              isLastTurnRound
-                ? 'Herald frog on a crescent moon announcing the final turn'
-                : 'Bespectacled owl scholar holding the round commonality decree'
-            }
-            className="w-24 xs:w-28 sm:w-36 lg:w-52 max-h-[15dvh] sm:max-h-[20dvh] lg:max-h-[27dvh] h-auto object-contain drop-shadow-[0_12px_24px_rgba(0,0,0,0.55)] pointer-events-none"
-          />
+          {isLastTurnRound && (
+            <img
+              src="/assets/illus-moon-frog.png"
+              alt="Herald frog on a crescent moon announcing the final turn"
+              className="w-24 xs:w-28 sm:w-36 lg:w-52 max-h-[15dvh] sm:max-h-[20dvh] lg:max-h-[27dvh] h-auto object-contain drop-shadow-[0_12px_24px_rgba(0,0,0,0.55)] pointer-events-none"
+            />
+          )}
 
           <span
             className={`inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold uppercase tracking-[0.2em] ${

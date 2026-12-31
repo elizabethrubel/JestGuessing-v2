@@ -5,8 +5,718 @@ import fs from "fs";
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import dotenv from "dotenv";
 
+// src/data/broadVerifiedCategories.ts
+var BROAD_VERIFIED_CATEGORIES = [
+  {
+    id: "billion-dollar-movies",
+    commonalityIds: [201],
+    breadth: "broad",
+    requiredMedia: ["movies", "animation", "comics"],
+    keywords: ["grossed over a billion dollars", "billion dollars", "billion-dollar movie"],
+    trait: "Both characters are from movies that grossed over a billion dollars.",
+    name: "All characters are from movies that grossed over a billion dollars",
+    characters: [
+      { name: "Iron Man (Tony Stark)", origin: "Marvel", wikiSlug: "Iron_Man", hint: "Armored Avenger from Endgame & Avengers", mediaType: "comics" },
+      { name: "Spider-Man (Peter Parker)", origin: "Marvel", wikiSlug: "Spider-Man", hint: "Web-slinger from No Way Home", mediaType: "comics" },
+      { name: "Elsa", origin: "Frozen / Disney", wikiSlug: "Elsa_(Frozen)", hint: 'Snow Queen of Arendelle who sings "Let It Go"', mediaType: "animation" },
+      { name: "Barbie", origin: "Barbie (2023)", wikiSlug: "Barbie", hint: "Stereotypical Barbie from Barbieland", mediaType: "movies" },
+      { name: "Mario", origin: "The Super Mario Bros. Movie / Nintendo", wikiSlug: "Mario", hint: "Mustachioed plumber from the billion-dollar animated hit", mediaType: "games" },
+      { name: "Sheriff Woody", origin: "Toy Story / Pixar", wikiSlug: "Sheriff_Woody", hint: "Pull-string cowboy from Toy Story 3 & 4", mediaType: "animation" },
+      { name: "Buzz Lightyear", origin: "Toy Story / Pixar", wikiSlug: "Buzz_Lightyear", hint: "Space Ranger from Toy Story 3 & 4", mediaType: "animation" },
+      { name: "Harry Potter", origin: "Harry Potter", wikiSlug: "Harry_Potter_(character)", hint: "Boy Who Lived from Deathly Hallows Part 2", mediaType: "movies" },
+      { name: "Gandalf", origin: "The Lord of the Rings", wikiSlug: "Gandalf", hint: "Wizard from The Return of the King", mediaType: "movies" },
+      { name: "Captain Jack Sparrow", origin: "Pirates of the Caribbean", wikiSlug: "Jack_Sparrow", hint: "Eccentric captain from Dead Man's Chest", mediaType: "movies" },
+      { name: "Batman (Bruce Wayne)", origin: "DC Comics", wikiSlug: "Batman", hint: "Gotham vigilante from The Dark Knight", mediaType: "comics" },
+      { name: "The Joker", origin: "DC Comics", wikiSlug: "Joker_(character)", hint: "Clown Prince of Crime from The Dark Knight & Joker", mediaType: "comics" },
+      { name: "Simba", origin: "The Lion King / Disney", wikiSlug: "Simba", hint: "Lion prince from the billion-dollar Lion King", mediaType: "animation" },
+      { name: "Darth Vader", origin: "Star Wars", wikiSlug: "Darth_Vader", hint: "Sith Lord from Rogue One & Star Wars", mediaType: "movies" },
+      { name: "Luke Skywalker", origin: "Star Wars", wikiSlug: "Luke_Skywalker", hint: "Jedi Master from The Force Awakens & The Last Jedi", mediaType: "movies" },
+      { name: "Gru", origin: "Despicable Me", wikiSlug: "Gru", hint: "Scarf-wearing mastermind of the Minions", mediaType: "animation" },
+      { name: "Dory", origin: "Finding Dory / Pixar", wikiSlug: "Dory_(Finding_Nemo)", hint: "Forgetful blue tang from Finding Dory", mediaType: "animation" },
+      { name: "Joy", origin: "Inside Out / Pixar", wikiSlug: "Inside_Out_(2015_film)", hint: "Glowing yellow emotion from Inside Out 2", mediaType: "animation" },
+      { name: "Judy Hopps", origin: "Zootopia / Disney", wikiSlug: "Judy_Hopps", hint: "Rookie rabbit officer from Zootopia", mediaType: "animation" },
+      { name: "James Bond", origin: "James Bond / Skyfall", wikiSlug: "James_Bond", hint: "007 secret agent from Skyfall", mediaType: "movies" },
+      { name: "Thanos", origin: "Marvel", wikiSlug: "Thanos", hint: "Mad Titan from Infinity War & Endgame", mediaType: "comics" },
+      { name: "Deadpool", origin: "Marvel", wikiSlug: "Deadpool", hint: "Merc with a mouth from Deadpool & Wolverine", mediaType: "comics" }
+    ]
+  },
+  {
+    id: "famously-smart",
+    commonalityIds: [202],
+    breadth: "broad",
+    keywords: ["are smart", "famously smart", "geniuses", "brilliant"],
+    trait: "Both characters are smart.",
+    name: "All characters are famously smart",
+    characters: [
+      { name: "Hermione Granger", origin: "Harry Potter", wikiSlug: "Hermione_Granger", hint: "Brightest witch of her age at Hogwarts", mediaType: "movies" },
+      { name: "Sherlock Holmes", origin: "Arthur Conan Doyle", wikiSlug: "Sherlock_Holmes", hint: "Master consulting detective of 221B Baker Street", mediaType: "books" },
+      { name: "Tony Stark (Iron Man)", origin: "Marvel", wikiSlug: "Iron_Man", hint: "Genius billionaire engineer who built an armored suit in a cave", mediaType: "comics" },
+      { name: "Batman (Bruce Wayne)", origin: "DC Comics", wikiSlug: "Batman", hint: "World's Greatest Detective and master tactician", mediaType: "comics" },
+      { name: "Velma Dinkley", origin: "Scooby-Doo", wikiSlug: "Velma_Dinkley", hint: "Brains of Mystery Incorporated", mediaType: "animation" },
+      { name: "Lisa Simpson", origin: "The Simpsons", wikiSlug: "Lisa_Simpson", hint: "Saxophone-playing child prodigy of Springfield", mediaType: "animation" },
+      { name: "Albert Einstein", origin: "Science / History", wikiSlug: "Albert_Einstein", hint: "Nobel-winning physicist behind relativity", mediaType: "real_world" },
+      { name: "Marie Curie", origin: "Science / History", wikiSlug: "Marie_Curie", hint: "Pioneering physicist and chemist who won two Nobel Prizes", mediaType: "real_world" },
+      { name: "Spock", origin: "Star Trek", wikiSlug: "Spock", hint: "Logical half-Vulcan science officer of the Enterprise", mediaType: "tv" },
+      { name: "Doc Brown", origin: "Back to the Future", wikiSlug: "Doc_Brown", hint: "Wild-haired inventor of the flux capacitor", mediaType: "movies" },
+      { name: "Walter White", origin: "Breaking Bad", wikiSlug: "Walter_White_(Breaking_Bad)", hint: "Brilliant chemist turned Albuquerque mastermind", mediaType: "tv" },
+      { name: "Rick Sanchez", origin: "Rick and Morty", wikiSlug: "Rick_Sanchez", hint: "Dimension-hopping mad scientist grandfather", mediaType: "animation" },
+      { name: "Dexter", origin: "Dexter's Laboratory", wikiSlug: "Dexter%27s_Laboratory", hint: "Boy genius with a hidden high-tech lab", mediaType: "animation" },
+      { name: "Bruce Banner (Hulk)", origin: "Marvel", wikiSlug: "Hulk", hint: "Nuclear physicist with seven PhDs", mediaType: "comics" },
+      { name: "Matilda Wormwood", origin: "Roald Dahl", wikiSlug: "Matilda_Wormwood", hint: "Book-loving child prodigy who outwits Miss Trunchbull", mediaType: "books" },
+      { name: "Tyrion Lannister", origin: "Game of Thrones", wikiSlug: "Tyrion_Lannister", hint: "Sharp-witted Hand of the King who drinks and knows things", mediaType: "tv" },
+      { name: "L (L Lawliet)", origin: "Death Note", wikiSlug: "L_(Death_Note)", hint: "Eccentric world-class detective hunting Kira", mediaType: "anime" },
+      { name: "Bulma", origin: "Dragon Ball", wikiSlug: "Bulma", hint: "Genius Capsule Corp inventor of the Dragon Radar", mediaType: "anime" },
+      { name: "Elle Woods", origin: "Legally Blonde", wikiSlug: "Elle_Woods", hint: "Pink-clad Harvard Law standout who solves the murder case", mediaType: "movies" },
+      { name: "Gregory House", origin: "House, M.D.", wikiSlug: "Gregory_House", hint: "Cane-wielding medical diagnostic genius", mediaType: "tv" },
+      { name: "Jimmy Neutron", origin: "Nickelodeon", wikiSlug: "Jimmy_Neutron", hint: "Swirl-haired boy genius who has brain blasts", mediaType: "animation" },
+      { name: "Dr. Eggman (Robotnik)", origin: "Sonic / Sega", wikiSlug: "Doctor_Eggman", hint: "Mustachioed robotics genius with a 300 IQ", mediaType: "games" }
+    ]
+  },
+  {
+    id: "no-trousers",
+    commonalityIds: [203],
+    breadth: "broad",
+    keywords: ["don't wear trousers", "no trousers", "no pants", "don't wear pants"],
+    trait: "Both characters don't wear trousers.",
+    name: "All characters don't wear trousers",
+    characters: [
+      { name: "Donald Duck", origin: "Disney", wikiSlug: "Donald_Duck", hint: "Sailor-shirted duck who famously skips pants", mediaType: "animation" },
+      { name: "Winnie the Pooh", origin: "Disney / A. A. Milne", wikiSlug: "Winnie-the-Pooh", hint: "Honey-loving bear wearing only a cropped red shirt", mediaType: "animation" },
+      { name: "Porky Pig", origin: "Looney Tunes", wikiSlug: "Porky_Pig", hint: "Stuttering pig in a blue jacket and bow tie with no pants", mediaType: "animation" },
+      { name: "Sonic the Hedgehog", origin: "Sega", wikiSlug: "Sonic_the_Hedgehog_(character)", hint: "Supersonic blue hedgehog wearing only sneakers and gloves", mediaType: "games" },
+      { name: "Bugs Bunny", origin: "Looney Tunes", wikiSlug: "Bugs_Bunny", hint: "Carrot-munching rabbit wearing only white gloves", mediaType: "animation" },
+      { name: "Pikachu", origin: "Pokemon", wikiSlug: "Pikachu", hint: "Electric yellow mouse with lightning tail", mediaType: "anime" },
+      { name: "Snoopy", origin: "Peanuts / Charles M. Schulz", wikiSlug: "Snoopy", hint: "Beagle daydreaming atop his red doghouse", mediaType: "comics" },
+      { name: "Scooby-Doo", origin: "Scooby-Doo", wikiSlug: "Scooby-Doo_(character)", hint: "Mystery-solving Great Dane wearing just a teal collar", mediaType: "animation" },
+      { name: "Kermit the Frog", origin: "The Muppets", wikiSlug: "Kermit_the_Frog", hint: "Green banjo-playing frog with a pointed collar", mediaType: "animation" },
+      { name: "Cookie Monster", origin: "Sesame Street", wikiSlug: "Cookie_Monster", hint: "Furry blue monster devouring chocolate chip cookies", mediaType: "animation" },
+      { name: "Dobby", origin: "Harry Potter", wikiSlug: "Dobby_(Harry_Potter)", hint: "House-elf freed by a single sock, wearing a pillowcase", mediaType: "movies" },
+      { name: "Yoda", origin: "Star Wars", wikiSlug: "Yoda", hint: "Ancient green Jedi Master draped in simple robes", mediaType: "movies" },
+      { name: "Stitch", origin: "Lilo & Stitch", wikiSlug: "Stitch_(Lilo_%26_Stitch)", hint: "Fluffy blue alien experiment running barefoot in Hawaii", mediaType: "animation" },
+      { name: "Garfield", origin: "Garfield / Jim Davis", wikiSlug: "Garfield_(character)", hint: "Lasagna-loving orange tabby who hates Mondays", mediaType: "comics" },
+      { name: "Paddington Bear", origin: "Michael Bond", wikiSlug: "Paddington_Bear", hint: "Polite bear wearing a blue duffle coat, red hat, and no trousers", mediaType: "books" },
+      { name: "Perry the Platypus", origin: "Phineas and Ferb", wikiSlug: "Perry_the_Platypus", hint: "Secret agent platypus wearing only a brown fedora", mediaType: "animation" },
+      { name: "Simba", origin: "The Lion King / Disney", wikiSlug: "Simba", hint: "Lion ruler of the Pride Lands", mediaType: "animation" },
+      { name: "WALL-E", origin: "Pixar", wikiSlug: "WALL-E_(character)", hint: "Trash-compacting yellow robot rolling on tank treads", mediaType: "animation" },
+      { name: "R2-D2", origin: "Star Wars", wikiSlug: "R2-D2", hint: "Cylindrical blue-and-white astromech droid", mediaType: "movies" },
+      { name: "Alvin Seville", origin: "Alvin and the Chipmunks", wikiSlug: "Alvin_and_the_Chipmunks", hint: "Troublemaking chipmunk in an oversized red sweater", mediaType: "animation" },
+      { name: "Kirby", origin: "Nintendo", wikiSlug: "Kirby_(character)", hint: "Round pink puffball wearing only red shoes", mediaType: "games" },
+      { name: "Tom Cat", origin: "Tom and Jerry", wikiSlug: "Tom_Cat", hint: "Grey-and-white cartoon housecat forever chasing a mouse", mediaType: "animation" }
+    ]
+  },
+  {
+    id: "royalty-monarchs",
+    commonalityIds: [204],
+    breadth: "broad",
+    keywords: ["are royalty", "kings, queens, princes, or princesses"],
+    trait: "Both characters are royalty (kings, queens, princes, or princesses).",
+    name: "All characters are royalty",
+    characters: [
+      { name: "Simba", origin: "The Lion King / Disney", wikiSlug: "Simba", hint: "Lion prince who becomes King of the Pride Lands", mediaType: "animation" },
+      { name: "Elsa", origin: "Frozen / Disney", wikiSlug: "Elsa_(Frozen)", hint: "Ice-powered Queen of Arendelle", mediaType: "animation" },
+      { name: "Cinderella", origin: "Disney / Fairy Tale", wikiSlug: "Cinderella_(Disney_character)", hint: "Glass-slipper princess who marries Prince Charming", mediaType: "animation" },
+      { name: "Princess Leia Organa", origin: "Star Wars", wikiSlug: "Princess_Leia", hint: "Rebel leader and Princess of Alderaan", mediaType: "movies" },
+      { name: "Princess Peach", origin: "Nintendo / Super Mario", wikiSlug: "Princess_Peach", hint: "Pink-gowned ruler of the Mushroom Kingdom", mediaType: "games" },
+      { name: "King Arthur", origin: "Arthurian Legend", wikiSlug: "King_Arthur", hint: "Legendary King of Camelot who pulled Excalibur", mediaType: "books" },
+      { name: "Aragorn", origin: "The Lord of the Rings", wikiSlug: "Aragorn", hint: "Ranger crowned High King of Gondor", mediaType: "movies" },
+      { name: "Black Panther (T'Challa)", origin: "Marvel", wikiSlug: "Black_Panther_(character)", hint: "Warrior King of Wakanda", mediaType: "comics" },
+      { name: "Cleopatra", origin: "Ancient Egypt / History", wikiSlug: "Cleopatra", hint: "Last active Queen of Ptolemaic Egypt", mediaType: "real_world" },
+      { name: "Ariel", origin: "The Little Mermaid / Disney", wikiSlug: "Ariel_(The_Little_Mermaid)", hint: "Red-haired mermaid princess of Atlantica", mediaType: "animation" },
+      { name: "Princess Zelda", origin: "The Legend of Zelda", wikiSlug: "Princess_Zelda", hint: "Wise princess of the Kingdom of Hyrule", mediaType: "games" },
+      { name: "Prince Zuko", origin: "Avatar: The Last Airbender", wikiSlug: "Zuko", hint: "Scarred Fire Nation prince who becomes Fire Lord", mediaType: "animation" },
+      { name: "Vegeta", origin: "Dragon Ball", wikiSlug: "Vegeta", hint: "Proud Prince of all Saiyans", mediaType: "anime" },
+      { name: "Daenerys Targaryen", origin: "Game of Thrones", wikiSlug: "Daenerys_Targaryen", hint: "Mother of Dragons claiming the Iron Throne", mediaType: "tv" },
+      { name: "Queen Elizabeth II", origin: "British Monarchy", wikiSlug: "Elizabeth_II", hint: "Longest-reigning British monarch in history", mediaType: "real_world" },
+      { name: "Thor", origin: "Marvel", wikiSlug: "Thor_(Marvel_Comics)", hint: "Hammer-wielding Prince and King of Asgard", mediaType: "comics" },
+      { name: "Bowser", origin: "Nintendo / Super Mario", wikiSlug: "Bowser", hint: "Fire-breathing King of the Koopas", mediaType: "games" },
+      { name: "Belle", origin: "Beauty and the Beast / Disney", wikiSlug: "Belle_(Beauty_and_the_Beast)", hint: "Book-loving heroine who marries the Beast prince", mediaType: "animation" },
+      { name: "Wonder Woman (Diana)", origin: "DC Comics", wikiSlug: "Wonder_Woman", hint: "Amazonian Princess of Themyscira", mediaType: "comics" },
+      { name: "King Midas", origin: "Greek Mythology", wikiSlug: "Midas", hint: "Ancient king whose touch turned everything to gold", mediaType: "books" }
+    ]
+  },
+  {
+    id: "animals-creatures",
+    commonalityIds: [205],
+    breadth: "broad",
+    keywords: ["animals or animal-like creatures", "are animals"],
+    trait: "Both characters are animals or animal-like creatures.",
+    name: "All characters are animals or animal-like creatures",
+    characters: [
+      { name: "Mickey Mouse", origin: "Disney", wikiSlug: "Mickey_Mouse", hint: "World-famous mouse wearing red shorts and white gloves", mediaType: "animation" },
+      { name: "Bugs Bunny", origin: "Looney Tunes", wikiSlug: "Bugs_Bunny", hint: "Wise-cracking grey rabbit eating carrots", mediaType: "animation" },
+      { name: "Scooby-Doo", origin: "Scooby-Doo", wikiSlug: "Scooby-Doo_(character)", hint: "Cowardly mystery-solving Great Dane", mediaType: "animation" },
+      { name: "Pikachu", origin: "Pokemon", wikiSlug: "Pikachu", hint: "Yellow electric mouse Pokemon", mediaType: "anime" },
+      { name: "Sonic the Hedgehog", origin: "Sega", wikiSlug: "Sonic_the_Hedgehog_(character)", hint: "Super-fast blue anthropomorphic hedgehog", mediaType: "games" },
+      { name: "Simba", origin: "The Lion King / Disney", wikiSlug: "Simba", hint: "Golden lion king of Pride Rock", mediaType: "animation" },
+      { name: "Paddington Bear", origin: "Michael Bond", wikiSlug: "Paddington_Bear", hint: "Marmalade-loving bear from Darkest Peru", mediaType: "books" },
+      { name: "Garfield", origin: "Garfield / Jim Davis", wikiSlug: "Garfield_(character)", hint: "Lazy orange tabby obsessed with lasagna", mediaType: "comics" },
+      { name: "Kermit the Frog", origin: "The Muppets", wikiSlug: "Kermit_the_Frog", hint: "Green frog leader of the Muppets", mediaType: "animation" },
+      { name: "Snoopy", origin: "Peanuts / Charles M. Schulz", wikiSlug: "Snoopy", hint: "Charlie Brown's imaginative white beagle", mediaType: "comics" },
+      { name: "Remy", origin: "Ratatouille / Pixar", wikiSlug: "Remy_(Ratatouille)", hint: "Gourmet Parisian rat chef", mediaType: "animation" },
+      { name: "Rocket Raccoon", origin: "Marvel / Guardians of the Galaxy", wikiSlug: "Rocket_(Marvel_Comics)", hint: "Wisecracking cybernetic raccoon pilot", mediaType: "comics" },
+      { name: "Donkey", origin: "Shrek / DreamWorks", wikiSlug: "Donkey_(Shrek)", hint: "Chattering equine best friend of Shrek", mediaType: "animation" },
+      { name: "Po (Kung Fu Panda)", origin: "Kung Fu Panda / DreamWorks", wikiSlug: "Po_(Kung_Fu_Panda)", hint: "Noodle-loving giant panda Dragon Warrior", mediaType: "animation" },
+      { name: "Bluey Heeler", origin: "Bluey", wikiSlug: "Bluey_(TV_series)", hint: "Energetic six-year-old Blue Heeler puppy", mediaType: "animation" },
+      { name: "Donkey Kong", origin: "Nintendo", wikiSlug: "Donkey_Kong_(character)", hint: "Tie-wearing gorilla throwing barrels", mediaType: "games" },
+      { name: "Aslan", origin: "The Chronicles of Narnia", wikiSlug: "Aslan", hint: "Majestic talking lion ruler of Narnia", mediaType: "books" },
+      { name: "Tony Tony Chopper", origin: "One Piece", wikiSlug: "Tony_Tony_Chopper", hint: "Blue-nosed reindeer doctor of the Straw Hat Pirates", mediaType: "anime" },
+      { name: "Master Splinter", origin: "Teenage Mutant Ninja Turtles", wikiSlug: "Splinter_(Teenage_Mutant_Ninja_Turtles)", hint: "Wise martial-arts rat sensei", mediaType: "comics" },
+      { name: "Hedwig", origin: "Harry Potter", wikiSlug: "Magical_creatures_in_Harry_Potter#Hedwig", hint: "Snowy owl companion of Harry Potter", mediaType: "movies" }
+    ]
+  },
+  {
+    id: "rich-wealthy",
+    commonalityIds: [206],
+    breadth: "broad",
+    keywords: ["rich or wealthy", "are wealthy", "billionaire"],
+    trait: "Both characters are rich or wealthy.",
+    name: "All characters are rich or wealthy",
+    characters: [
+      { name: "Bruce Wayne (Batman)", origin: "DC Comics", wikiSlug: "Batman", hint: "Billionaire owner of Wayne Enterprises", mediaType: "comics" },
+      { name: "Tony Stark (Iron Man)", origin: "Marvel", wikiSlug: "Iron_Man", hint: "Billionaire tech mogul and Avenger", mediaType: "comics" },
+      { name: "Scrooge McDuck", origin: "Disney", wikiSlug: "Scrooge_McDuck", hint: "Duck tycoon who swims in a vault of gold coins", mediaType: "animation" },
+      { name: "Richie Rich", origin: "Harvey Comics", wikiSlug: "Richie_Rich_(character)", hint: "The Poor Little Rich Boy with his own roller coaster", mediaType: "comics" },
+      { name: "Jay Gatsby", origin: "The Great Gatsby", wikiSlug: "Jay_Gatsby", hint: "Mysterious Jazz Age millionaire throwing lavish Long Island parties", mediaType: "books" },
+      { name: "Lex Luthor", origin: "DC Comics", wikiSlug: "Lex_Luthor", hint: "Billionaire CEO of LexCorp and Superman's rival", mediaType: "comics" },
+      { name: "Mr. Burns", origin: "The Simpsons", wikiSlug: "Mr._Burns", hint: 'Wealthy Springfield nuclear plant owner saying "Excellent"', mediaType: "animation" },
+      { name: "Mr. Krabs", origin: "SpongeBob SquarePants", wikiSlug: "Mr._Krabs", hint: "Money-obsessed crab owner of the Krusty Krab", mediaType: "animation" },
+      { name: "Cruella de Vil", origin: "101 Dalmatians / Disney", wikiSlug: "Cruella_de_Vil", hint: "Wealthy fur-obsessed London fashion heiress", mediaType: "animation" },
+      { name: "Lara Croft", origin: "Tomb Raider", wikiSlug: "Lara_Croft", hint: "Aristocratic archaeologist living in Croft Manor", mediaType: "games" },
+      { name: "Black Panther (T'Challa)", origin: "Marvel", wikiSlug: "Black_Panther_(character)", hint: "King of vibranium-rich Wakanda", mediaType: "comics" },
+      { name: "Seto Kaiba", origin: "Yu-Gi-Oh!", wikiSlug: "Seto_Kaiba", hint: "Billionaire gaming CEO with a Blue-Eyes White Dragon jet", mediaType: "anime" },
+      { name: "Bulma", origin: "Dragon Ball", wikiSlug: "Bulma", hint: "Heiress to the massively wealthy Capsule Corporation", mediaType: "anime" },
+      { name: "Miranda Priestly", origin: "The Devil Wears Prada", wikiSlug: "Miranda_Priestly", hint: "Icy, high-powered fashion magazine editor-in-chief", mediaType: "movies" },
+      { name: "Willy Wonka", origin: "Roald Dahl", wikiSlug: "Willy_Wonka", hint: "Eccentric owner of the world's greatest chocolate empire", mediaType: "books" },
+      { name: "Ebenezer Scrooge", origin: "A Christmas Carol", wikiSlug: "Ebenezer_Scrooge", hint: "Miserly Victorian banker visited by three Christmas ghosts", mediaType: "books" },
+      { name: "Logan Roy", origin: "Succession", wikiSlug: "Logan_Roy", hint: "Cutthroat billionaire media patriarch of Waystar Royco", mediaType: "tv" },
+      { name: "Gomez Addams", origin: "The Addams Family", wikiSlug: "Gomez_Addams", hint: "Exuberantly wealthy patriarch blowing up model trains", mediaType: "tv" }
+    ]
+  },
+  {
+    id: "can-fly",
+    commonalityIds: [207],
+    breadth: "broad",
+    keywords: ["can fly", "ability to fly"],
+    trait: "Both characters can fly.",
+    name: "All characters can fly",
+    characters: [
+      { name: "Superman", origin: "DC Comics", wikiSlug: "Superman", hint: "Red-caped hero soaring faster than a speeding bullet", mediaType: "comics" },
+      { name: "Iron Man", origin: "Marvel", wikiSlug: "Iron_Man", hint: "Flies at Mach speed using repulsor boot thrusters", mediaType: "comics" },
+      { name: "Peter Pan", origin: "Peter Pan / Disney", wikiSlug: "Peter_Pan_(Disney_character)", hint: "Boy who never grows up flying with pixie dust", mediaType: "animation" },
+      { name: "Tinker Bell", origin: "Peter Pan / Disney", wikiSlug: "Tinker_Bell", hint: "Glowing fairy zipping around Neverland", mediaType: "animation" },
+      { name: "Goku", origin: "Dragon Ball", wikiSlug: "Goku", hint: "Saiyan warrior soaring through the sky and riding Flying Nimbus", mediaType: "anime" },
+      { name: "Dumbo", origin: "Dumbo / Disney", wikiSlug: "Dumbo", hint: "Baby circus elephant who flies with his giant ears", mediaType: "animation" },
+      { name: "Toothless", origin: "How to Train Your Dragon", wikiSlug: "Toothless", hint: "Night Fury dragon soaring over Berk", mediaType: "animation" },
+      { name: "Thor", origin: "Marvel", wikiSlug: "Thor_(Marvel_Comics)", hint: "God of Thunder propelled through the sky by Mjolnir", mediaType: "comics" },
+      { name: "Storm", origin: "Marvel / X-Men", wikiSlug: "Storm_(Marvel_Comics)", hint: "Mutant who rides hurricane winds through the clouds", mediaType: "comics" },
+      { name: "Aang", origin: "Avatar: The Last Airbender", wikiSlug: "Aang", hint: "Airbender gliding through the air on his staff", mediaType: "animation" },
+      { name: "Kirby", origin: "Nintendo", wikiSlug: "Kirby_(character)", hint: "Pink hero puffing up with air to float across Dream Land", mediaType: "games" },
+      { name: "Mary Poppins", origin: "Mary Poppins", wikiSlug: "Mary_Poppins_(character)", hint: "Magical British nanny gliding down by umbrella", mediaType: "movies" },
+      { name: "Harry Potter", origin: "Harry Potter", wikiSlug: "Harry_Potter_(character)", hint: "Gryffindor Seeker soaring on a Firebolt broomstick", mediaType: "movies" },
+      { name: "Wonder Woman", origin: "DC Comics", wikiSlug: "Wonder_Woman", hint: "Amazonian champion soaring above the clouds", mediaType: "comics" },
+      { name: "Genie", origin: "Aladdin / Disney", wikiSlug: "Genie_(Disney)", hint: "Cosmic blue spirit floating freely out of his lamp", mediaType: "animation" },
+      { name: "Blossom", origin: "The Powerpuff Girls", wikiSlug: "The_Powerpuff_Girls", hint: "Pink-bowed superhero kid zooming over Townsville", mediaType: "animation" },
+      { name: "Spyro the Dragon", origin: "Spyro", wikiSlug: "Spyro_(character)", hint: "Purple dragon gliding across fantasy realms", mediaType: "games" },
+      { name: "Mothra", origin: "Toho / Godzilla", wikiSlug: "Mothra", hint: "Colossal winged kaiju guardian moth", mediaType: "movies" },
+      { name: "Sailor Moon", origin: "Sailor Moon", wikiSlug: "Sailor_Moon_(character)", hint: "Magical girl leaping and soaring in moonlight", mediaType: "anime" },
+      { name: "Count Dracula", origin: "Bram Stoker", wikiSlug: "Count_Dracula", hint: "Transylvanian vampire who transforms into a flying bat", mediaType: "books" }
+    ]
+  },
+  {
+    id: "iconic-villains",
+    commonalityIds: [208],
+    breadth: "broad",
+    keywords: ["villains or bad guys", "are villains"],
+    trait: "Both characters are villains or bad guys.",
+    name: "All characters are villains or bad guys",
+    characters: [
+      { name: "Darth Vader", origin: "Star Wars", wikiSlug: "Darth_Vader", hint: "Black-armored Sith Lord wielding a red lightsaber", mediaType: "movies" },
+      { name: "The Joker", origin: "DC Comics", wikiSlug: "Joker_(character)", hint: "Green-haired agent of chaos in Gotham", mediaType: "comics" },
+      { name: "Thanos", origin: "Marvel", wikiSlug: "Thanos", hint: "Purple titan snapping away half of all life", mediaType: "comics" },
+      { name: "Lord Voldemort", origin: "Harry Potter", wikiSlug: "Lord_Voldemort", hint: "Dark wizard who must not be named", mediaType: "movies" },
+      { name: "Maleficent", origin: "Sleeping Beauty / Disney", wikiSlug: "Maleficent", hint: "Horned dark fairy who curses Princess Aurora", mediaType: "animation" },
+      { name: "Bowser", origin: "Nintendo / Super Mario", wikiSlug: "Bowser", hint: "Spiked turtle king forever kidnapping Princess Peach", mediaType: "games" },
+      { name: "Scar", origin: "The Lion King / Disney", wikiSlug: "Scar_(The_Lion_King)", hint: "Scheming dark-maned lion uncle of Simba", mediaType: "animation" },
+      { name: "Cruella de Vil", origin: "101 Dalmatians / Disney", wikiSlug: "Cruella_de_Vil", hint: "Fur-obsessed villain plotting to steal puppies", mediaType: "animation" },
+      { name: "Hannibal Lecter", origin: "The Silence of the Lambs", wikiSlug: "Hannibal_Lecter", hint: "Cultured, chilling psychiatrist behind glass", mediaType: "movies" },
+      { name: "Freddy Krueger", origin: "A Nightmare on Elm Street", wikiSlug: "Freddy_Krueger", hint: "Striped-sweater dream stalker with razor gloves", mediaType: "movies" },
+      { name: "Loki", origin: "Marvel", wikiSlug: "Loki_(Marvel_Comics)", hint: "Horned God of Mischief who invaded New York", mediaType: "comics" },
+      { name: "Dr. Eggman", origin: "Sonic / Sega", wikiSlug: "Doctor_Eggman", hint: "Mustachioed scientist building robots to stop Sonic", mediaType: "games" },
+      { name: "Frieza", origin: "Dragon Ball", wikiSlug: "Frieza", hint: "Galactic tyrant who destroyed Planet Vegeta", mediaType: "anime" },
+      { name: "Sauron", origin: "The Lord of the Rings", wikiSlug: "Sauron", hint: "Dark Lord of Mordor who forged the One Ring", mediaType: "movies" },
+      { name: "Ursula", origin: "The Little Mermaid / Disney", wikiSlug: "Ursula_(The_Little_Mermaid)", hint: "Tentacled sea witch stealing Ariel's voice", mediaType: "animation" },
+      { name: "Green Goblin", origin: "Marvel", wikiSlug: "Green_Goblin", hint: "Glider-riding pumpkin-bomb nemesis of Spider-Man", mediaType: "comics" },
+      { name: "Lex Luthor", origin: "DC Comics", wikiSlug: "Lex_Luthor", hint: "Bald billionaire archenemy of Superman", mediaType: "comics" },
+      { name: "Hans Gruber", origin: "Die Hard", wikiSlug: "Hans_Gruber", hint: "Suave European mastermind seizing Nakatomi Plaza", mediaType: "movies" },
+      { name: "Vecna", origin: "Stranger Things", wikiSlug: "Vecna_(Stranger_Things)", hint: "Chilling Upside Down ruler terrorizing Hawkins", mediaType: "tv" },
+      { name: "Ganondorf", origin: "The Legend of Zelda", wikiSlug: "Ganon", hint: "Gerudo King of Evil seeking the Triforce", mediaType: "games" }
+    ]
+  },
+  {
+    id: "superheroes-vigilantes",
+    commonalityIds: [209],
+    breadth: "broad",
+    requiredMedia: ["comics", "animation", "anime", "movies"],
+    keywords: ["superheroes or masked crime-fighters", "are superheroes"],
+    trait: "Both characters are superheroes or masked crime-fighters.",
+    name: "All characters are superheroes or crime-fighters",
+    characters: [
+      { name: "Spider-Man", origin: "Marvel", wikiSlug: "Spider-Man", hint: "Web-slinging protector of New York", mediaType: "comics" },
+      { name: "Batman", origin: "DC Comics", wikiSlug: "Batman", hint: "Caped Crusader watching over Gotham", mediaType: "comics" },
+      { name: "Superman", origin: "DC Comics", wikiSlug: "Superman", hint: "Man of Steel defending Metropolis", mediaType: "comics" },
+      { name: "Wonder Woman", origin: "DC Comics", wikiSlug: "Wonder_Woman", hint: "Amazonian warrior with golden lasso and bracelets", mediaType: "comics" },
+      { name: "Iron Man", origin: "Marvel", wikiSlug: "Iron_Man", hint: "Armored Avenger powered by an arc reactor", mediaType: "comics" },
+      { name: "Captain America", origin: "Marvel", wikiSlug: "Captain_America", hint: "Super-soldier wielding a vibranium shield", mediaType: "comics" },
+      { name: "Thor", origin: "Marvel", wikiSlug: "Thor_(Marvel_Comics)", hint: "Thunder-summoning Avenger from Asgard", mediaType: "comics" },
+      { name: "Hulk", origin: "Marvel", wikiSlug: "Hulk", hint: "Emerald powerhouse smashing through threats", mediaType: "comics" },
+      { name: "Black Panther", origin: "Marvel", wikiSlug: "Black_Panther_(character)", hint: "Wakandan king in a kinetic vibranium suit", mediaType: "comics" },
+      { name: "Wolverine", origin: "Marvel / X-Men", wikiSlug: "Wolverine_(character)", hint: "Adamantium-clawed mutant X-Man", mediaType: "comics" },
+      { name: "Mr. Incredible", origin: "The Incredibles / Pixar", wikiSlug: "Mr._Incredible", hint: "Super-strong dad in a red-and-black supersuit", mediaType: "animation" },
+      { name: "Elastigirl", origin: "The Incredibles / Pixar", wikiSlug: "Elastigirl", hint: "Stretchy superhero mom fighting crime", mediaType: "animation" },
+      { name: "All Might", origin: "My Hero Academia", wikiSlug: "All_Might", hint: 'Smiling Symbol of Peace proclaiming "I am here!"', mediaType: "anime" },
+      { name: "Izuku Midoriya (Deku)", origin: "My Hero Academia", wikiSlug: "Izuku_Midoriya", hint: "Green-haired student inheriting One For All", mediaType: "anime" },
+      { name: "Sailor Moon", origin: "Sailor Moon", wikiSlug: "Sailor_Moon_(character)", hint: "Champion of love and justice fighting in a sailor suit", mediaType: "anime" },
+      { name: "Blossom", origin: "The Powerpuff Girls", wikiSlug: "The_Powerpuff_Girls", hint: "Leader of the kindergarten superheroes of Townsville", mediaType: "animation" },
+      { name: "Leonardo", origin: "Teenage Mutant Ninja Turtles", wikiSlug: "Leonardo_(Teenage_Mutant_Ninja_Turtles)", hint: "Blue-masked katana-wielding turtle hero", mediaType: "comics" },
+      { name: "The Flash", origin: "DC Comics", wikiSlug: "Flash_(Barry_Allen)", hint: "Scarlet speedster racing faster than light", mediaType: "comics" },
+      { name: "Doctor Strange", origin: "Marvel", wikiSlug: "Doctor_Strange", hint: "Sorcerer Supreme guarding reality", mediaType: "comics" },
+      { name: "Zorro", origin: "Johnston McCulley", wikiSlug: "Zorro", hint: "Masked swashbuckler defending the people", mediaType: "books" }
+    ]
+  },
+  {
+    id: "parents-moms-dads",
+    commonalityIds: [210],
+    breadth: "broad",
+    keywords: ["are parents", "mothers or fathers"],
+    trait: "Both characters are parents.",
+    name: "All characters are parents",
+    characters: [
+      { name: "Homer Simpson", origin: "The Simpsons", wikiSlug: "Homer_Simpson", hint: "Donut-loving father of Bart, Lisa, and Maggie", mediaType: "animation" },
+      { name: "Marge Simpson", origin: "The Simpsons", wikiSlug: "Marge_Simpson", hint: "Tall-blue-haired matriarch of the Simpson family", mediaType: "animation" },
+      { name: "Darth Vader", origin: "Star Wars", wikiSlug: "Darth_Vader", hint: "Galactic villain who is father to Luke and Leia", mediaType: "movies" },
+      { name: "Mufasa", origin: "The Lion King / Disney", wikiSlug: "Mufasa", hint: "Wise lion king and father to Simba", mediaType: "animation" },
+      { name: "Mr. Incredible", origin: "The Incredibles / Pixar", wikiSlug: "Mr._Incredible", hint: "Superhero father of Violet, Dash, and Jack-Jack", mediaType: "animation" },
+      { name: "Elastigirl (Helen Parr)", origin: "The Incredibles / Pixar", wikiSlug: "Elastigirl", hint: "Stretchy superhero mom keeping her family safe", mediaType: "animation" },
+      { name: "Marlin", origin: "Finding Nemo / Pixar", wikiSlug: "Finding_Nemo", hint: "Clownfish dad crossing the ocean for his son", mediaType: "animation" },
+      { name: "Ned Stark", origin: "Game of Thrones", wikiSlug: "Ned_Stark", hint: "Honorable Lord of Winterfell and father of the Stark kids", mediaType: "tv" },
+      { name: "Goku", origin: "Dragon Ball", wikiSlug: "Goku", hint: "Saiyan warrior and father of Gohan and Goten", mediaType: "anime" },
+      { name: "Bandit Heeler", origin: "Bluey", wikiSlug: "Bluey_(TV_series)", hint: "Playful archaeologist dog dad of Bluey and Bingo", mediaType: "animation" },
+      { name: "Bob Belcher", origin: "Bob's Burgers", wikiSlug: "Bob_Belcher", hint: "Burger-flipping dad of Tina, Gene, and Louise", mediaType: "animation" },
+      { name: "Molly Weasley", origin: "Harry Potter", wikiSlug: "Molly_Weasley", hint: "Fiercely protective mother of seven red-haired wizards", mediaType: "movies" },
+      { name: "Morticia Addams", origin: "The Addams Family", wikiSlug: "Morticia_Addams", hint: "Gothic matriarch and mother of Wednesday and Pugsley", mediaType: "tv" },
+      { name: "Gru", origin: "Despicable Me", wikiSlug: "Gru", hint: "Reformed villain who adopts Margo, Edith, and Agnes", mediaType: "animation" },
+      { name: "Sarah Connor", origin: "The Terminator", wikiSlug: "Sarah_Connor_(Terminator)", hint: "Fierce protector and mother of John Connor", mediaType: "movies" },
+      { name: "Joel Miller", origin: "The Last of Us", wikiSlug: "Joel_(The_Last_of_Us)", hint: "Grizzled father figure escorting Ellie across America", mediaType: "games" },
+      { name: "Kratos", origin: "God of War", wikiSlug: "Kratos_(God_of_War)", hint: 'Spartan warrior raising his son Atreus ("Boy!")', mediaType: "games" },
+      { name: "Walter White", origin: "Breaking Bad", wikiSlug: "Walter_White_(Breaking_Bad)", hint: "Albuquerque dad of Walter Jr. and Holly", mediaType: "tv" },
+      { name: "Bowser", origin: "Nintendo / Super Mario", wikiSlug: "Bowser", hint: "Koopa King and fiercely protective dad to Bowser Jr.", mediaType: "games" },
+      { name: "Peter Griffin", origin: "Family Guy", wikiSlug: "Peter_Griffin", hint: "Quahog dad of Meg, Chris, and Stewie", mediaType: "animation" }
+    ]
+  },
+  {
+    id: "kids-and-teens",
+    commonalityIds: [211],
+    breadth: "broad",
+    keywords: ["kids or teenagers", "teenagers or kids"],
+    trait: "Both characters are kids or teenagers.",
+    name: "All characters are kids or teenagers",
+    characters: [
+      { name: "Harry Potter", origin: "Harry Potter", wikiSlug: "Harry_Potter_(character)", hint: "Boy wizard who receives his Hogwarts letter at age eleven", mediaType: "movies" },
+      { name: "Hermione Granger", origin: "Harry Potter", wikiSlug: "Hermione_Granger", hint: "Top student at Hogwarts School of Witchcraft and Wizardry", mediaType: "movies" },
+      { name: "Spider-Man (Peter Parker)", origin: "Marvel", wikiSlug: "Spider-Man", hint: "High-schooler bitten by a radioactive spider", mediaType: "comics" },
+      { name: "Bart Simpson", origin: "The Simpsons", wikiSlug: "Bart_Simpson", hint: "Perpetually ten-year-old skateboard prankster", mediaType: "animation" },
+      { name: "Lisa Simpson", origin: "The Simpsons", wikiSlug: "Lisa_Simpson", hint: "Eight-year-old prodigy at Springfield Elementary", mediaType: "animation" },
+      { name: "Eleven", origin: "Stranger Things", wikiSlug: "Eleven_(Stranger_Things)", hint: "Eggo-loving telekinetic kid from Hawkins", mediaType: "tv" },
+      { name: "Marty McFly", origin: "Back to the Future", wikiSlug: "Marty_McFly", hint: "1985 high school teenager traveling to 1955", mediaType: "movies" },
+      { name: "Percy Jackson", origin: "Rick Riordan", wikiSlug: "Percy_Jackson", hint: "Twelve-year-old demigod attending Camp Half-Blood", mediaType: "books" },
+      { name: "Matilda Wormwood", origin: "Roald Dahl", wikiSlug: "Matilda_Wormwood", hint: "Brilliant little girl with telekinesis", mediaType: "books" },
+      { name: "Katniss Everdeen", origin: "The Hunger Games", wikiSlug: "Katniss_Everdeen", hint: "Sixteen-year-old District 12 archer volunteering as tribute", mediaType: "movies" },
+      { name: "Ash Ketchum", origin: "Pokemon", wikiSlug: "Ash_Ketchum", hint: "Forever ten-year-old trainer from Pallet Town", mediaType: "anime" },
+      { name: "Naruto Uzumaki", origin: "Naruto", wikiSlug: "Naruto_Uzumaki", hint: "Hyperactive young ninja dreaming of becoming Hokage", mediaType: "anime" },
+      { name: "Aang", origin: "Avatar: The Last Airbender", wikiSlug: "Aang", hint: "Twelve-year-old Air Nomad Avatar", mediaType: "animation" },
+      { name: "Kevin McCallister", origin: "Home Alone", wikiSlug: "Kevin_McCallister", hint: "Eight-year-old defending his house from burglars", mediaType: "movies" },
+      { name: "Charlie Brown", origin: "Peanuts / Charles M. Schulz", wikiSlug: "Charlie_Brown", hint: "Zigzag-shirted elementary school kid", mediaType: "comics" },
+      { name: "Dorothy Gale", origin: "The Wizard of Oz", wikiSlug: "Dorothy_Gale", hint: "Kansas farm girl swept away to Oz", mediaType: "movies" },
+      { name: "Miles Morales", origin: "Marvel / Spider-Verse", wikiSlug: "Miles_Morales", hint: "Brooklyn teen who becomes Spider-Man", mediaType: "comics" },
+      { name: "Ellie", origin: "The Last of Us", wikiSlug: "Ellie_(The_Last_of_Us)", hint: "Fourteen-year-old survivor immune to Cordyceps", mediaType: "games" },
+      { name: "Wednesday Addams", origin: "The Addams Family", wikiSlug: "Wednesday_Addams", hint: "Deadpan braided goth teen solving mysteries", mediaType: "tv" },
+      { name: "Anne Shirley", origin: "Anne of Green Gables", wikiSlug: "Anne_Shirley", hint: "Imaginative red-haired orphan girl on Prince Edward Island", mediaType: "books" }
+    ]
+  },
+  {
+    id: "red-orange-hair",
+    commonalityIds: [212],
+    breadth: "broad",
+    keywords: ["red or orange hair", "redhead", "ginger hair"],
+    trait: "Both characters have red or orange hair.",
+    name: "All characters have red or orange hair",
+    characters: [
+      { name: "Ariel", origin: "The Little Mermaid / Disney", wikiSlug: "Ariel_(The_Little_Mermaid)", hint: "Mermaid princess with flowing bright red hair", mediaType: "animation" },
+      { name: "Ron Weasley", origin: "Harry Potter", wikiSlug: "Ron_Weasley", hint: "Flame-haired Gryffindor best friend of Harry", mediaType: "movies" },
+      { name: "Merida", origin: "Brave / Pixar", wikiSlug: "Merida_(Brave)", hint: "Scottish archer princess with wild curly red hair", mediaType: "animation" },
+      { name: "Jessica Rabbit", origin: "Who Framed Roger Rabbit", wikiSlug: "Jessica_Rabbit", hint: "Glamorous lounge singer with sweeping red hair", mediaType: "animation" },
+      { name: "Black Widow (Natasha Romanoff)", origin: "Marvel", wikiSlug: "Black_Widow_(Natasha_Romanova)", hint: "Master spy and founding Avenger", mediaType: "comics" },
+      { name: "Jean Grey", origin: "Marvel / X-Men", wikiSlug: "Jean_Grey", hint: "Telepathic mutant host of the Phoenix Force", mediaType: "comics" },
+      { name: "Daphne Blake", origin: "Scooby-Doo", wikiSlug: "Daphne_Blake", hint: "Purple-dressed Mystery Inc. investigator", mediaType: "animation" },
+      { name: "Little Orphan Annie", origin: "Annie / Comics", wikiSlug: "Little_Orphan_Annie", hint: 'Curly-haired optimist singing "Tomorrow"', mediaType: "books" },
+      { name: "Pippi Longstocking", origin: "Astrid Lindgren", wikiSlug: "Pippi_Longstocking", hint: "Super-strong Swedish girl with sticking-out red braids", mediaType: "books" },
+      { name: "Poison Ivy", origin: "DC Comics", wikiSlug: "Poison_Ivy_(character)", hint: "Botanical Gotham villainess with fiery red hair", mediaType: "comics" },
+      { name: "Kim Possible", origin: "Disney", wikiSlug: "Kim_Possible_(character)", hint: "Teen secret agent saving the world after cheer practice", mediaType: "animation" },
+      { name: "Chucky", origin: "Child's Play", wikiSlug: "Chucky_(character)", hint: "Possessed Good Guy doll in overalls", mediaType: "movies" },
+      { name: "Jessie", origin: "Toy Story / Pixar", wikiSlug: "Jessie_(Toy_Story)", hint: "Yodeling cowgirl doll with a red yarn braid", mediaType: "animation" },
+      { name: "Misty", origin: "Pokemon", wikiSlug: "Misty_(Pok%C3%A9mon)", hint: "Water-type Gym Leader with a side ponytail", mediaType: "anime" },
+      { name: "Nami", origin: "One Piece", wikiSlug: "Nami_(One_Piece)", hint: "Orange-haired navigator of the Straw Hat Pirates", mediaType: "anime" },
+      { name: "Ichigo Kurosaki", origin: "Bleach", wikiSlug: "Ichigo_Kurosaki", hint: "Spiky-orange-haired Soul Reaper", mediaType: "anime" },
+      { name: "Sansa Stark", origin: "Game of Thrones", wikiSlug: "Sansa_Stark", hint: "Auburn-haired Lady and Queen in the North", mediaType: "tv" },
+      { name: "Lois Griffin", origin: "Family Guy", wikiSlug: "Lois_Griffin", hint: "Quahog matriarch with distinctive red hair", mediaType: "animation" },
+      { name: "Wendy (Wendy's)", origin: "Wendy's / Brand Mascot", wikiSlug: "Wendy%27s", hint: "Freckled fast-food icon with twin red pigtails", mediaType: "real_world" },
+      { name: "Aloy", origin: "Horizon Zero Dawn", wikiSlug: "Aloy", hint: "Red-haired hunter battling robotic dinosaurs", mediaType: "games" }
+    ]
+  },
+  {
+    id: "facial-hair",
+    commonalityIds: [213],
+    breadth: "broad",
+    keywords: ["beards or mustaches", "facial hair"],
+    trait: "Both characters have beards or mustaches.",
+    name: "All characters have beards or mustaches",
+    characters: [
+      { name: "Mario", origin: "Nintendo / Super Mario", wikiSlug: "Mario", hint: "World's most famous mustachioed plumber", mediaType: "games" },
+      { name: "Luigi", origin: "Nintendo / Super Mario", wikiSlug: "Luigi", hint: "Mario's taller brother with a neat mustache", mediaType: "games" },
+      { name: "Gandalf", origin: "The Lord of the Rings", wikiSlug: "Gandalf", hint: "Wizard with a sweeping long grey-and-white beard", mediaType: "movies" },
+      { name: "Albus Dumbledore", origin: "Harry Potter", wikiSlug: "Albus_Dumbledore", hint: "Hogwarts Headmaster whose silver beard tucks into his belt", mediaType: "movies" },
+      { name: "Tony Stark (Iron Man)", origin: "Marvel", wikiSlug: "Iron_Man", hint: "Armored billionaire sporting a styled goatee", mediaType: "comics" },
+      { name: "Rubeus Hagrid", origin: "Harry Potter", wikiSlug: "Rubeus_Hagrid", hint: "Half-giant Hogwarts groundskeeper with a bushy wild beard", mediaType: "movies" },
+      { name: "Ned Flanders", origin: "The Simpsons", wikiSlug: "Ned_Flanders", hint: "Left-handed Springfield neighbor with a thick mustache", mediaType: "animation" },
+      { name: "Ron Swanson", origin: "Parks and Recreation", wikiSlug: "Ron_Swanson", hint: "Woodworking libertarian with a legendary mustache", mediaType: "tv" },
+      { name: "Bob Belcher", origin: "Bob's Burgers", wikiSlug: "Bob_Belcher", hint: "Burger-shop dad with a prominent black mustache", mediaType: "animation" },
+      { name: "Walter White", origin: "Breaking Bad", wikiSlug: "Walter_White_(Breaking_Bad)", hint: "Heisenberg sporting his signature goatee", mediaType: "tv" },
+      { name: "Captain Jack Sparrow", origin: "Pirates of the Caribbean", wikiSlug: "Jack_Sparrow", hint: "Pirate captain with twin braided beard beads", mediaType: "movies" },
+      { name: "Santa Claus", origin: "Folklore / Pop Culture", wikiSlug: "Santa_Claus", hint: "Jolly North Pole icon with a snow-white beard", mediaType: "books" },
+      { name: "Abraham Lincoln", origin: "American History", wikiSlug: "Abraham_Lincoln", hint: "16th U.S. President with his iconic chin-curtain beard", mediaType: "real_world" },
+      { name: "Salvador Dal\xED", origin: "Art / History", wikiSlug: "Salvador_Dal%C3%AD", hint: "Surrealist painter with an upturned handlebar mustache", mediaType: "real_world" },
+      { name: "Hercule Poirot", origin: "Agatha Christie", wikiSlug: "Hercule_Poirot", hint: "Belgian sleuth immensely proud of his symmetrical mustache", mediaType: "books" },
+      { name: "Omni-Man", origin: "Invincible / Image Comics", wikiSlug: "Omni-Man", hint: "Mustachioed Viltrumite superhero father", mediaType: "comics" },
+      { name: "Master Roshi", origin: "Dragon Ball", wikiSlug: "Master_Roshi", hint: "Turtle Hermit martial arts master with a white goatee", mediaType: "anime" },
+      { name: "Kratos", origin: "God of War", wikiSlug: "Kratos_(God_of_War)", hint: "Norse-era Spartan god with a thick dark beard", mediaType: "games" },
+      { name: "Ted Lasso", origin: "Ted Lasso", wikiSlug: "Ted_Lasso_(character)", hint: "Optimistic football coach with a warm mustache", mediaType: "tv" },
+      { name: "Colonel Sanders", origin: "KFC / Brand Mascot", wikiSlug: "Colonel_Sanders", hint: "White-suited chicken founder with white goatee and mustache", mediaType: "real_world" }
+    ]
+  },
+  {
+    id: "funny-goofy",
+    commonalityIds: [214],
+    breadth: "broad",
+    keywords: ["funny or goofy", "famous for being funny"],
+    trait: "Both characters are famous for being funny or goofy.",
+    name: "All characters are famous for being funny or goofy",
+    characters: [
+      { name: "Homer Simpson", origin: "The Simpsons", wikiSlug: "Homer_Simpson", hint: `Clumsy Springfield dad famous for "D'oh!"`, mediaType: "animation" },
+      { name: "SpongeBob SquarePants", origin: "Nickelodeon", wikiSlug: "SpongeBob_SquarePants_(character)", hint: "Bouncy yellow sea sponge full of chaotic enthusiasm", mediaType: "animation" },
+      { name: "Deadpool", origin: "Marvel", wikiSlug: "Deadpool", hint: "Quippy fourth-wall-breaking antihero", mediaType: "comics" },
+      { name: "Bugs Bunny", origin: "Looney Tunes", wikiSlug: "Bugs_Bunny", hint: "Classic slapstick trickster outsmarting Elmer Fudd", mediaType: "animation" },
+      { name: "Genie", origin: "Aladdin / Disney", wikiSlug: "Genie_(Disney)", hint: "Rapid-fire impressionist spirit of the lamp", mediaType: "animation" },
+      { name: "Donkey", origin: "Shrek / DreamWorks", wikiSlug: "Donkey_(Shrek)", hint: "Nonstop-talking waffle-making sidekick", mediaType: "animation" },
+      { name: "Chandler Bing", origin: "Friends", wikiSlug: "Chandler_Bing", hint: "Sarcastic Manhattan roommate cracking jokes when nervous", mediaType: "tv" },
+      { name: "Michael Scott", origin: "The Office", wikiSlug: "Michael_Scott_(The_Office)", hint: "Cringe-comedy World's Best Boss at Dunder Mifflin", mediaType: "tv" },
+      { name: "Captain Jack Sparrow", origin: "Pirates of the Caribbean", wikiSlug: "Jack_Sparrow", hint: "Stumbling, quick-witted pirate captain", mediaType: "movies" },
+      { name: "Olaf", origin: "Frozen / Disney", wikiSlug: "Olaf_(Frozen)", hint: "Clueless snowman dreaming of sunbathing in summer", mediaType: "animation" },
+      { name: "Kronk", origin: "The Emperor's New Groove", wikiSlug: "Kronk_(The_Emperor%27s_New_Groove)", hint: "Spinach-puff-baking henchman fluent in squirrel", mediaType: "animation" },
+      { name: "Goofy", origin: "Disney", wikiSlug: "Goofy", hint: "Clumsy tall cartoon dog literally named Goofy", mediaType: "animation" },
+      { name: "Joey Tribbiani", origin: "Friends", wikiSlug: "Joey_Tribbiani", hint: `Lovable actor asking "How you doin'?"`, mediaType: "tv" },
+      { name: "Monkey D. Luffy", origin: "One Piece", wikiSlug: "Monkey_D._Luffy", hint: "Carefree rubber pirate captain with a giant grin", mediaType: "anime" },
+      { name: "Austin Powers", origin: "Austin Powers", wikiSlug: "Austin_Powers", hint: 'Groovy 1960s spy parody saying "Yeah, baby!"', mediaType: "movies" },
+      { name: "Ace Ventura", origin: "Ace Ventura", wikiSlug: "Ace_Ventura", hint: 'Hyperactive pet detective saying "Alrighty then!"', mediaType: "movies" },
+      { name: "Waluigi", origin: "Nintendo / Super Mario", wikiSlug: "Waluigi", hint: 'Lanky purple-capped mischief-maker saying "Wah!"', mediaType: "games" },
+      { name: "Mr. Bean", origin: "Mr. Bean", wikiSlug: "Mr._Bean", hint: "Nearly silent British physical-comedy disaster magnet", mediaType: "tv" },
+      { name: "Dory", origin: "Finding Nemo / Pixar", wikiSlug: "Finding_Nemo", hint: "Cheerfully forgetful blue fish speaking whale", mediaType: "animation" },
+      { name: "Patrick Star", origin: "SpongeBob SquarePants", wikiSlug: "Patrick_Star", hint: "Pink starfish living under a rock", mediaType: "animation" }
+    ]
+  },
+  {
+    id: "orphans",
+    commonalityIds: [215],
+    breadth: "broad",
+    keywords: ["are orphans", "orphan"],
+    trait: "Both characters are orphans.",
+    name: "All characters are orphans",
+    characters: [
+      { name: "Harry Potter", origin: "Harry Potter", wikiSlug: "Harry_Potter_(character)", hint: "Raised under the stairs by the Dursleys after losing his parents", mediaType: "movies" },
+      { name: "Batman (Bruce Wayne)", origin: "DC Comics", wikiSlug: "Batman", hint: "Raised by Alfred after losing his parents in Crime Alley", mediaType: "comics" },
+      { name: "Spider-Man (Peter Parker)", origin: "Marvel", wikiSlug: "Spider-Man", hint: "Raised in Queens by Uncle Ben and Aunt May", mediaType: "comics" },
+      { name: "Superman (Clark Kent)", origin: "DC Comics", wikiSlug: "Superman", hint: "Orphaned by Krypton's destruction and adopted by the Kents", mediaType: "comics" },
+      { name: "Cinderella", origin: "Disney / Fairy Tale", wikiSlug: "Cinderella_(Disney_character)", hint: "Left with her cruel stepmother after losing both parents", mediaType: "animation" },
+      { name: "Snow White", origin: "Disney / Fairy Tale", wikiSlug: "Snow_White_(Disney_character)", hint: "Orphaned princess fleeing the Evil Queen", mediaType: "animation" },
+      { name: "Oliver Twist", origin: "Charles Dickens", wikiSlug: "Oliver_Twist_(character)", hint: 'Workhouse orphan asking "Please, sir, I want some more"', mediaType: "books" },
+      { name: "Little Orphan Annie", origin: "Annie / Comics", wikiSlug: "Little_Orphan_Annie", hint: "Famous red-haired orphan adopted by Daddy Warbucks", mediaType: "books" },
+      { name: "Luke Skywalker", origin: "Star Wars", wikiSlug: "Luke_Skywalker", hint: "Raised on Tatooine by Uncle Owen and Aunt Beru", mediaType: "movies" },
+      { name: "Frodo Baggins", origin: "The Lord of the Rings", wikiSlug: "Frodo_Baggins", hint: "Adopted by his cousin Bilbo after losing his parents", mediaType: "movies" },
+      { name: "Naruto Uzumaki", origin: "Naruto", wikiSlug: "Naruto_Uzumaki", hint: "Orphaned at birth during the Nine-Tails attack", mediaType: "anime" },
+      { name: "Elsa", origin: "Frozen / Disney", wikiSlug: "Elsa_(Frozen)", hint: "Lost her king and queen parents in a shipwreck", mediaType: "animation" },
+      { name: "Tarzan", origin: "Edgar Rice Burroughs / Disney", wikiSlug: "Tarzan", hint: "Orphaned in the jungle and raised by gorillas", mediaType: "animation" },
+      { name: "Mowgli", origin: "The Jungle Book", wikiSlug: "Mowgli", hint: "Man-cub raised by wolves in the Indian jungle", mediaType: "books" },
+      { name: "James Bond", origin: "007 / Ian Fleming", wikiSlug: "James_Bond", hint: "Orphaned at age eleven after a climbing accident", mediaType: "movies" },
+      { name: "Jane Eyre", origin: "Charlotte Bront\xEB", wikiSlug: "Jane_Eyre_(character)", hint: "Fiercely independent orphan who becomes governess at Thornfield", mediaType: "books" },
+      { name: "Lilo Pelekai", origin: "Lilo & Stitch / Disney", wikiSlug: "Lilo_%26_Stitch", hint: "Hawaiian girl raised by her older sister Nani", mediaType: "animation" },
+      { name: "Anne Shirley", origin: "Anne of Green Gables", wikiSlug: "Anne_Shirley", hint: "Orphan sent by mistake to Matthew and Marilla Cuthbert", mediaType: "books" },
+      { name: "Aladdin", origin: "Aladdin / Disney", wikiSlug: "Aladdin_(Disney_character)", hint: "Street-smart orphan of Agrabah who finds a magic lamp", mediaType: "animation" },
+      { name: "Ellie", origin: "The Last of Us", wikiSlug: "Ellie_(The_Last_of_Us)", hint: "Orphan raised in a Boston quarantine military school", mediaType: "games" }
+    ]
+  },
+  {
+    id: "famously-strong",
+    commonalityIds: [216],
+    breadth: "broad",
+    keywords: ["famously strong or muscular", "super strength", "strong or muscular"],
+    trait: "Both characters are famously strong or muscular.",
+    name: "All characters are famously strong or muscular",
+    characters: [
+      { name: "Hulk", origin: "Marvel", wikiSlug: "Hulk", hint: "Green giant whose strength grows with his rage", mediaType: "comics" },
+      { name: "Superman", origin: "DC Comics", wikiSlug: "Superman", hint: "Man of Steel able to lift planets and bend steel", mediaType: "comics" },
+      { name: "Thor", origin: "Marvel", wikiSlug: "Thor_(Marvel_Comics)", hint: "Asgardian God of Thunder wielding Mjolnir", mediaType: "comics" },
+      { name: "Hercules", origin: "Greek Mythology / Disney", wikiSlug: "Heracles", hint: "Mythic demigod who completed twelve superhuman labors", mediaType: "books" },
+      { name: "Goku", origin: "Dragon Ball", wikiSlug: "Goku", hint: "Saiyan martial artist training under extreme gravity", mediaType: "anime" },
+      { name: "Popeye the Sailor", origin: "E. C. Segar", wikiSlug: "Popeye", hint: "Huge-forearmed sailor powered by spinach", mediaType: "comics" },
+      { name: "Mr. Incredible", origin: "The Incredibles / Pixar", wikiSlug: "Mr._Incredible", hint: "Superhero who bench-presses train cars", mediaType: "animation" },
+      { name: "Wonder Woman", origin: "DC Comics", wikiSlug: "Wonder_Woman", hint: "Demigod Amazonian champion with titanic strength", mediaType: "comics" },
+      { name: "Wreck-It Ralph", origin: "Wreck-It Ralph / Disney", wikiSlug: "Wreck-It_Ralph", hint: "Giant-handed arcade bruiser smashing brick buildings", mediaType: "animation" },
+      { name: "Shrek", origin: "DreamWorks", wikiSlug: "Shrek_(character)", hint: "Towering swamp ogre who tosses knights effortlessly", mediaType: "animation" },
+      { name: "Kratos", origin: "God of War", wikiSlug: "Kratos_(God_of_War)", hint: "Spartan god-slayer who flips massive temples", mediaType: "games" },
+      { name: "Captain America", origin: "Marvel", wikiSlug: "Captain_America", hint: "Super-soldier who holds back a helicopter with his bare hands", mediaType: "comics" },
+      { name: "All Might", origin: "My Hero Academia", wikiSlug: "All_Might", hint: "Towering hero whose punches change the weather", mediaType: "anime" },
+      { name: "Luisa Madrigal", origin: "Encanto / Disney", wikiSlug: "Encanto", hint: "Super-strong sister carrying donkeys and churches", mediaType: "animation" },
+      { name: "Donkey Kong", origin: "Nintendo", wikiSlug: "Donkey_Kong_(character)", hint: "Powerhouse gorilla who once punched the moon", mediaType: "games" },
+      { name: "Thanos", origin: "Marvel", wikiSlug: "Thanos", hint: "Titan warlord who overpowered the Hulk hand-to-hand", mediaType: "comics" },
+      { name: "Bane", origin: "DC Comics", wikiSlug: "Bane_(DC_Comics)", hint: "Venom-enhanced titan who broke Batman", mediaType: "comics" },
+      { name: "Master Chief", origin: "Halo", wikiSlug: "Master_Chief_(Halo)", hint: "Genetically augmented Spartan super-soldier", mediaType: "games" },
+      { name: "Saitama", origin: "One Punch Man", wikiSlug: "One-Punch_Man", hint: "Hero who defeats every monster in one punch", mediaType: "anime" },
+      { name: "John Cena", origin: "WWE / Pop Culture", wikiSlug: "John_Cena", hint: "Muscular wrestling champion you supposedly can't see", mediaType: "real_world" }
+    ]
+  },
+  {
+    id: "wear-red",
+    commonalityIds: [217],
+    breadth: "broad",
+    keywords: ["famously wear red", "wear red"],
+    trait: "Both characters famously wear red.",
+    name: "All characters famously wear red",
+    characters: [
+      { name: "Mario", origin: "Nintendo / Super Mario", wikiSlug: "Mario", hint: "Hero in his signature red cap and red shirt", mediaType: "games" },
+      { name: "Spider-Man", origin: "Marvel", wikiSlug: "Spider-Man", hint: "Web-slinger in his iconic red-and-blue suit", mediaType: "comics" },
+      { name: "Iron Man", origin: "Marvel", wikiSlug: "Iron_Man", hint: "Armored hero in hot-rod red and gold titanium", mediaType: "comics" },
+      { name: "Deadpool", origin: "Marvel", wikiSlug: "Deadpool", hint: "Mercenary in a full red-and-black tactical suit", mediaType: "comics" },
+      { name: "Santa Claus", origin: "Folklore / Pop Culture", wikiSlug: "Santa_Claus", hint: "Iconic fur-trimmed red velvet suit and hat", mediaType: "books" },
+      { name: "Winnie the Pooh", origin: "Disney / A. A. Milne", wikiSlug: "Winnie-the-Pooh", hint: "Golden bear wearing his classic short red shirt", mediaType: "animation" },
+      { name: "The Flash", origin: "DC Comics", wikiSlug: "Flash_(Barry_Allen)", hint: "Scarlet Speedster in a bright red lightning suit", mediaType: "comics" },
+      { name: "Carmen Sandiego", origin: "Carmen Sandiego", wikiSlug: "Carmen_Sandiego_(character)", hint: "Master thief in a sweeping red trench coat and fedora", mediaType: "games" },
+      { name: "Mickey Mouse", origin: "Disney", wikiSlug: "Mickey_Mouse", hint: "Famous mouse wearing bright red two-button shorts", mediaType: "animation" },
+      { name: "Little Red Riding Hood", origin: "Fairy Tale / Folklore", wikiSlug: "Little_Red_Riding_Hood", hint: "Woodland traveler famous for her scarlet hooded cloak", mediaType: "books" },
+      { name: "Daredevil", origin: "Marvel", wikiSlug: "Daredevil_(Marvel_Comics_character)", hint: "Crimson-armored protector of Hell's Kitchen", mediaType: "comics" },
+      { name: "Monkey D. Luffy", origin: "One Piece", wikiSlug: "Monkey_D._Luffy", hint: "Straw Hat captain in his classic open red vest", mediaType: "anime" },
+      { name: "Scarlet Witch", origin: "Marvel", wikiSlug: "Scarlet_Witch", hint: "Chaos-magic sorceress in crimson coat and tiara", mediaType: "comics" },
+      { name: "Mr. Incredible", origin: "The Incredibles / Pixar", wikiSlug: "Mr._Incredible", hint: "Superhero wearing his bold red-and-black uniform", mediaType: "animation" },
+      { name: "Where's Waldo", origin: "Where's Waldo? / Martin Handford", wikiSlug: "Where's_Wally%3F", hint: "Hard-to-spot traveler in red-and-white stripes", mediaType: "books" },
+      { name: "Ash Ketchum", origin: "Pokemon", wikiSlug: "Ash_Ketchum", hint: "Pokemon trainer in his signature red baseball cap", mediaType: "anime" },
+      { name: "Paddington Bear", origin: "Michael Bond", wikiSlug: "Paddington_Bear", hint: "Polite bear wearing a bright red bush hat", mediaType: "books" },
+      { name: "Kratos", origin: "God of War", wikiSlug: "Kratos_(God_of_War)", hint: "Spartan warrior marked by bold crimson war markings", mediaType: "games" },
+      { name: "Doctor Strange", origin: "Marvel", wikiSlug: "Doctor_Strange", hint: "Sorcerer Supreme wearing the red Cloak of Levitation", mediaType: "comics" },
+      { name: "Ronald McDonald", origin: "McDonald's / Brand Mascot", wikiSlug: "Ronald_McDonald", hint: "Clown mascot with bright red hair, shoes, and stripes", mediaType: "real_world" }
+    ]
+  },
+  {
+    id: "famous-leaders",
+    commonalityIds: [218],
+    breadth: "broad",
+    keywords: ["leaders, captains, or bosses", "famous leaders"],
+    trait: "Both characters are leaders, captains, or bosses.",
+    name: "All characters are leaders, captains, or bosses",
+    characters: [
+      { name: "Captain America", origin: "Marvel", wikiSlug: "Captain_America", hint: "Field leader of the Avengers", mediaType: "comics" },
+      { name: "Captain Jack Sparrow", origin: "Pirates of the Caribbean", wikiSlug: "Jack_Sparrow", hint: "Captain of the Black Pearl", mediaType: "movies" },
+      { name: "Captain Jean-Luc Picard", origin: "Star Trek: The Next Generation", wikiSlug: "Jean-Luc_Picard", hint: "Commanding officer of the USS Enterprise-D", mediaType: "tv" },
+      { name: "Captain James T. Kirk", origin: "Star Trek", wikiSlug: "James_T._Kirk", hint: "Bold starship captain of the original Enterprise", mediaType: "tv" },
+      { name: "Optimus Prime", origin: "Transformers", wikiSlug: "Optimus_Prime", hint: "Noble commander of the Autobots", mediaType: "animation" },
+      { name: "Aragorn", origin: "The Lord of the Rings", wikiSlug: "Aragorn", hint: "Warrior king leading the armies of Men", mediaType: "movies" },
+      { name: "Princess Leia Organa", origin: "Star Wars", wikiSlug: "Princess_Leia", hint: "General and commander of the Rebel Alliance", mediaType: "movies" },
+      { name: "Cyclops (Scott Summers)", origin: "Marvel / X-Men", wikiSlug: "Cyclops_(Marvel_Comics)", hint: "Tactical field leader of the X-Men", mediaType: "comics" },
+      { name: "Monkey D. Luffy", origin: "One Piece", wikiSlug: "Monkey_D._Luffy", hint: "Captain of the Straw Hat Pirates", mediaType: "anime" },
+      { name: "Daenerys Targaryen", origin: "Game of Thrones", wikiSlug: "Daenerys_Targaryen", hint: "Queen leading armies and three dragons across Essos", mediaType: "tv" },
+      { name: "Leonardo", origin: "Teenage Mutant Ninja Turtles", wikiSlug: "Leonardo_(Teenage_Mutant_Ninja_Turtles)", hint: "Disciplined leader of the four Ninja Turtles", mediaType: "comics" },
+      { name: "Michael Scott", origin: "The Office", wikiSlug: "Michael_Scott_(The_Office)", hint: "Regional Manager of Dunder Mifflin Scranton", mediaType: "tv" },
+      { name: "Ted Lasso", origin: "Ted Lasso", wikiSlug: "Ted_Lasso_(character)", hint: "Head coach leading AFC Richmond", mediaType: "tv" },
+      { name: "King Arthur", origin: "Arthurian Legend", wikiSlug: "King_Arthur", hint: "Leader of the Knights of the Round Table", mediaType: "books" },
+      { name: "Cleopatra", origin: "Ancient Egypt / History", wikiSlug: "Cleopatra", hint: "Ruler and strategist of ancient Egypt", mediaType: "real_world" },
+      { name: "Napoleon Bonaparte", origin: "French Empire / History", wikiSlug: "Napoleon", hint: "Military commander and Emperor of the French", mediaType: "real_world" },
+      { name: "Nick Fury", origin: "Marvel", wikiSlug: "Nick_Fury", hint: "Eyepatch-wearing Director of S.H.I.E.L.D.", mediaType: "comics" },
+      { name: "Miranda Priestly", origin: "The Devil Wears Prada", wikiSlug: "Miranda_Priestly", hint: "Commanding editor-in-chief of Runway magazine", mediaType: "movies" },
+      { name: "Commander Shepard", origin: "Mass Effect", wikiSlug: "Commander_Shepard", hint: "Normandy captain uniting the galaxy against the Reapers", mediaType: "games" },
+      { name: "Mufasa", origin: "The Lion King / Disney", wikiSlug: "Mufasa", hint: "Respected ruler of the Pride Lands", mediaType: "animation" }
+    ]
+  },
+  {
+    id: "robots-aliens-monsters",
+    commonalityIds: [219],
+    breadth: "broad",
+    keywords: ["robots, aliens, or monsters"],
+    trait: "Both characters are robots, aliens, or monsters.",
+    name: "All characters are robots, aliens, or monsters",
+    characters: [
+      { name: "WALL-E", origin: "Pixar", wikiSlug: "WALL-E_(character)", hint: "Expressive trash-compacting robot left on Earth", mediaType: "animation" },
+      { name: "R2-D2", origin: "Star Wars", wikiSlug: "R2-D2", hint: "Beeping astromech droid from Star Wars", mediaType: "movies" },
+      { name: "C-3PO", origin: "Star Wars", wikiSlug: "C-3PO", hint: "Anxious golden protocol droid", mediaType: "movies" },
+      { name: "Optimus Prime", origin: "Transformers", wikiSlug: "Optimus_Prime", hint: "Alien robot truck leading the Autobots", mediaType: "animation" },
+      { name: "Bender", origin: "Futurama", wikiSlug: "Bender_(Futurama)", hint: "Wisecracking bending-unit robot of the 31st century", mediaType: "animation" },
+      { name: "The Terminator (T-800)", origin: "The Terminator", wikiSlug: "The_Terminator_(character)", hint: "Cybernetic android from 2029", mediaType: "movies" },
+      { name: "E.T. the Extra-Terrestrial", origin: "E.T. (1982)", wikiSlug: "E.T._the_Extra-Terrestrial_(character)", hint: "Gentle glowing-fingered visitor wanting to phone home", mediaType: "movies" },
+      { name: "Stitch", origin: "Lilo & Stitch / Disney", wikiSlug: "Stitch_(Lilo_%26_Stitch)", hint: "Blue genetic alien experiment", mediaType: "animation" },
+      { name: "Yoda", origin: "Star Wars", wikiSlug: "Yoda", hint: "Ancient green alien Jedi Master", mediaType: "movies" },
+      { name: "Chewbacca", origin: "Star Wars", wikiSlug: "Chewbacca", hint: "Towering furry Wookiee co-pilot", mediaType: "movies" },
+      { name: "Superman", origin: "DC Comics", wikiSlug: "Superman", hint: "Kryptonian alien raised in Kansas", mediaType: "comics" },
+      { name: "Goku", origin: "Dragon Ball", wikiSlug: "Goku", hint: "Saiyan alien warrior sent to Earth as an infant", mediaType: "anime" },
+      { name: "Shrek", origin: "DreamWorks", wikiSlug: "Shrek_(character)", hint: "Big green swamp ogre", mediaType: "animation" },
+      { name: "Sulley", origin: "Monsters, Inc. / Pixar", wikiSlug: "Sulley_(Monsters,_Inc.)", hint: "Blue-furred top scarer of Monstropolis", mediaType: "animation" },
+      { name: "Mike Wazowski", origin: "Monsters, Inc. / Pixar", wikiSlug: "Mike_Wazowski", hint: "One-eyed lime-green comedian monster", mediaType: "animation" },
+      { name: "Godzilla", origin: "Toho", wikiSlug: "Godzilla", hint: "Atomic-breath King of the Monsters", mediaType: "movies" },
+      { name: "Frankenstein's Monster", origin: "Mary Shelley", wikiSlug: "Frankenstein%27s_monster", hint: "Stitched-together creature brought to life by lightning", mediaType: "books" },
+      { name: "Groot", origin: "Marvel / Guardians of the Galaxy", wikiSlug: "Groot", hint: 'Tree-like alien declaring "I am Groot"', mediaType: "comics" },
+      { name: "Baymax", origin: "Big Hero 6 / Disney", wikiSlug: "Baymax", hint: "Huggable inflatable healthcare robot", mediaType: "animation" },
+      { name: "Mega Man", origin: "Capcom", wikiSlug: "Mega_Man_(character)", hint: "Blue arm-cannon robot hero", mediaType: "games" }
+    ]
+  },
+  {
+    id: "musical-singers",
+    commonalityIds: [220],
+    breadth: "broad",
+    keywords: ["musical or famous for singing", "famous for singing"],
+    trait: "Both characters are musical or famous for singing.",
+    name: "All characters are musical or famous for singing",
+    characters: [
+      { name: "Elsa", origin: "Frozen / Disney", wikiSlug: "Elsa_(Frozen)", hint: 'Ice queen belting out "Let It Go"', mediaType: "animation" },
+      { name: "Ariel", origin: "The Little Mermaid / Disney", wikiSlug: "Ariel_(The_Little_Mermaid)", hint: "Mermaid whose enchanting singing voice Ursula steals", mediaType: "animation" },
+      { name: "Elvis Presley", origin: "Pop Music / History", wikiSlug: "Elvis_Presley", hint: "The King of Rock and Roll", mediaType: "real_world" },
+      { name: "Taylor Swift", origin: "Pop Music / Celebrity", wikiSlug: "Taylor_Swift", hint: "Chart-topping singer-songwriter of the Eras Tour", mediaType: "real_world" },
+      { name: "Freddie Mercury", origin: "Queen / Rock Music", wikiSlug: "Freddie_Mercury", hint: 'Legendary frontman behind "Bohemian Rhapsody"', mediaType: "real_world" },
+      { name: "Dolly Parton", origin: "Country Music / Celebrity", wikiSlug: "Dolly_Parton", hint: 'Country music legend who wrote "Jolene" and "9 to 5"', mediaType: "real_world" },
+      { name: "Beyonc\xE9", origin: "Pop Music / Celebrity", wikiSlug: "Beyonc%C3%A9", hint: "Global superstar vocalist and performer", mediaType: "real_world" },
+      { name: "John Lennon", origin: "The Beatles / History", wikiSlug: "John_Lennon", hint: 'Beatles co-founder who wrote "Imagine"', mediaType: "real_world" },
+      { name: "Wolfgang Amadeus Mozart", origin: "Classical Music / History", wikiSlug: "Wolfgang_Amadeus_Mozart", hint: "Prodigious Austrian classical composer", mediaType: "real_world" },
+      { name: "Moana", origin: "Moana / Disney", wikiSlug: "Moana_(character)", hint: `Ocean voyager singing "How Far I'll Go"`, mediaType: "animation" },
+      { name: "Jack Skellington", origin: "The Nightmare Before Christmas", wikiSlug: "Jack_Skellington", hint: `Pumpkin King singing "What's This?"`, mediaType: "animation" },
+      { name: "Jigglypuff", origin: "Pokemon", wikiSlug: "Jigglypuff", hint: "Pink balloon Pokemon whose lullaby puts everyone to sleep", mediaType: "anime" },
+      { name: "Brook", origin: "One Piece", wikiSlug: "Brook_(One_Piece)", hint: "Violin-playing skeleton musician of the Straw Hats", mediaType: "anime" },
+      { name: "Kermit the Frog", origin: "The Muppets", wikiSlug: "Kermit_the_Frog", hint: 'Banjo-strumming frog singing "Rainbow Connection"', mediaType: "animation" },
+      { name: "Mary Poppins", origin: "Mary Poppins", wikiSlug: "Mary_Poppins_(character)", hint: 'Magical nanny singing "A Spoonful of Sugar"', mediaType: "movies" },
+      { name: "Dewey Finn", origin: "School of Rock", wikiSlug: "School_of_Rock", hint: "Substitute teacher turning his class into a rock band", mediaType: "movies" },
+      { name: "Hannah Montana", origin: "Disney Channel", wikiSlug: "Hannah_Montana_(character)", hint: "Teen pop sensation living a secret rockstar life", mediaType: "tv" },
+      { name: "The Phantom of the Opera", origin: "Gaston Leroux / Musical", wikiSlug: "The_Phantom_of_the_Opera_(character)", hint: "Masked musical genius of the Paris Opera House", mediaType: "books" },
+      { name: "Hatsune Miku", origin: "Vocaloid / Anime", wikiSlug: "Hatsune_Miku", hint: "Teal-twintailed virtual pop idol singer", mediaType: "anime" },
+      { name: "Miguel Rivera", origin: "Coco / Pixar", wikiSlug: "Coco_(2017_film)", hint: "Guitar-playing boy journeying through the Land of the Dead", mediaType: "animation" }
+    ]
+  },
+  {
+    id: "disney-or-pixar",
+    commonalityIds: [221],
+    breadth: "broad",
+    requiredMedia: ["animation"],
+    keywords: ["from disney or pixar", "disney or pixar"],
+    trait: "Both characters are from Disney or Pixar.",
+    name: "All characters are from Disney or Pixar",
+    characters: [
+      { name: "Mickey Mouse", origin: "Disney", wikiSlug: "Mickey_Mouse", hint: "Iconic mouse mascot of Disney", mediaType: "animation" },
+      { name: "Elsa", origin: "Frozen / Disney", wikiSlug: "Elsa_(Frozen)", hint: "Snow Queen of Arendelle", mediaType: "animation" },
+      { name: "Simba", origin: "The Lion King / Disney", wikiSlug: "Simba", hint: "Lion king of Pride Rock", mediaType: "animation" },
+      { name: "Sheriff Woody", origin: "Toy Story / Pixar", wikiSlug: "Sheriff_Woody", hint: "Loyal pull-string cowboy toy", mediaType: "animation" },
+      { name: "Buzz Lightyear", origin: "Toy Story / Pixar", wikiSlug: "Buzz_Lightyear", hint: "Space Ranger action figure", mediaType: "animation" },
+      { name: "Ariel", origin: "The Little Mermaid / Disney", wikiSlug: "Ariel_(The_Little_Mermaid)", hint: "Curiosity-filled mermaid princess", mediaType: "animation" },
+      { name: "Belle", origin: "Beauty and the Beast / Disney", wikiSlug: "Belle_(Beauty_and_the_Beast)", hint: "Book-loving heroine in the enchanted castle", mediaType: "animation" },
+      { name: "Genie", origin: "Aladdin / Disney", wikiSlug: "Genie_(Disney)", hint: "Wish-granting blue spirit of the lamp", mediaType: "animation" },
+      { name: "Stitch", origin: "Lilo & Stitch / Disney", wikiSlug: "Stitch_(Lilo_%26_Stitch)", hint: "Mischievous blue alien in Hawaii", mediaType: "animation" },
+      { name: "WALL-E", origin: "WALL-E / Pixar", wikiSlug: "WALL-E_(character)", hint: "Trash-compacting romantic robot", mediaType: "animation" },
+      { name: "Remy", origin: "Ratatouille / Pixar", wikiSlug: "Remy_(Ratatouille)", hint: "Parisian rat with culinary genius", mediaType: "animation" },
+      { name: "Dory", origin: "Finding Nemo / Pixar", wikiSlug: "Finding_Nemo", hint: "Optimistic forgetful blue tang fish", mediaType: "animation" },
+      { name: "Mulan", origin: "Mulan / Disney", wikiSlug: "Mulan_(Disney_character)", hint: "Warrior who saves China in her father's place", mediaType: "animation" },
+      { name: "Moana", origin: "Moana / Disney", wikiSlug: "Moana_(character)", hint: "Polynesian wayfinder crossing the ocean", mediaType: "animation" },
+      { name: "Lightning McQueen", origin: "Cars / Pixar", wikiSlug: "Lightning_McQueen", hint: 'Red #95 race car shouting "Ka-chow!"', mediaType: "animation" },
+      { name: "Mr. Incredible", origin: "The Incredibles / Pixar", wikiSlug: "Mr._Incredible", hint: "Super-strong dad Bob Parr", mediaType: "animation" },
+      { name: "Olaf", origin: "Frozen / Disney", wikiSlug: "Olaf_(Frozen)", hint: "Cheerful snowman who loves warm hugs", mediaType: "animation" },
+      { name: "Winnie the Pooh", origin: "Disney", wikiSlug: "Winnie-the-Pooh", hint: "Honey-loving bear of the Hundred Acre Wood", mediaType: "animation" },
+      { name: "Baymax", origin: "Big Hero 6 / Disney", wikiSlug: "Baymax", hint: "Inflatable healthcare robot companion", mediaType: "animation" },
+      { name: "Maleficent", origin: "Sleeping Beauty / Disney", wikiSlug: "Maleficent", hint: "Horned dark fairy who turns into a dragon", mediaType: "animation" }
+    ]
+  },
+  {
+    id: "wear-yellow",
+    commonalityIds: [222],
+    breadth: "broad",
+    keywords: ["are yellow or famously wear yellow", "yellow"],
+    trait: "Both characters are yellow or famously wear yellow.",
+    name: "All characters are yellow or famously wear yellow",
+    characters: [
+      { name: "Pikachu", origin: "Pokemon", wikiSlug: "Pikachu", hint: "Electric yellow mouse Pokemon", mediaType: "anime" },
+      { name: "SpongeBob SquarePants", origin: "Nickelodeon", wikiSlug: "SpongeBob_SquarePants_(character)", hint: "Square yellow sea sponge living in a pineapple", mediaType: "animation" },
+      { name: "Homer Simpson", origin: "The Simpsons", wikiSlug: "Homer_Simpson", hint: "Yellow-skinned Springfield nuclear inspector", mediaType: "animation" },
+      { name: "Bart Simpson", origin: "The Simpsons", wikiSlug: "Bart_Simpson", hint: "Spiky-haired yellow skateboard prankster", mediaType: "animation" },
+      { name: "Winnie the Pooh", origin: "Disney", wikiSlug: "Winnie-the-Pooh", hint: "Golden-yellow honey-loving bear", mediaType: "animation" },
+      { name: "Big Bird", origin: "Sesame Street", wikiSlug: "Big_Bird", hint: "Eight-foot-tall bright yellow canary on Sesame Street", mediaType: "animation" },
+      { name: "Pac-Man", origin: "Pac-Man / Bandai Namco", wikiSlug: "Pac-Man", hint: "Circular yellow arcade icon chomping dots", mediaType: "games" },
+      { name: "Kevin the Minion", origin: "Despicable Me", wikiSlug: "Minions_(Despicable_Me)", hint: "Goggle-wearing yellow henchman in denim overalls", mediaType: "animation" },
+      { name: "Charlie Brown", origin: "Peanuts / Charles M. Schulz", wikiSlug: "Charlie_Brown", hint: "Kid wearing a yellow shirt with a black zigzag stripe", mediaType: "comics" },
+      { name: "Belle", origin: "Beauty and the Beast / Disney", wikiSlug: "Belle_(Beauty_and_the_Beast)", hint: "Famous for her iconic golden-yellow ballgown", mediaType: "animation" },
+      { name: "Wolverine", origin: "Marvel / X-Men", wikiSlug: "Wolverine_(character)", hint: "Adamantium-clawed X-Man in his classic yellow-and-blue suit", mediaType: "comics" },
+      { name: "Tweety Bird", origin: "Looney Tunes", wikiSlug: "Tweety", hint: "Little yellow canary dodging Sylvester the cat", mediaType: "animation" },
+      { name: "Jake the Dog", origin: "Adventure Time", wikiSlug: "Jake_the_Dog", hint: "Shapeshifting golden-yellow bulldog", mediaType: "animation" },
+      { name: "Arthur Read", origin: "Arthur / PBS", wikiSlug: "Arthur_Read", hint: "Bespectacled aardvark in a bright yellow sweater", mediaType: "animation" },
+      { name: "Scorpion", origin: "Mortal Kombat", wikiSlug: "Scorpion_(Mortal_Kombat)", hint: 'Yellow-clad ninja shouting "Get over here!"', mediaType: "games" },
+      { name: "The Bride (Beatrix Kiddo)", origin: "Kill Bill", wikiSlug: "The_Bride_(Kill_Bill)", hint: "Katana-wielding avenger in a yellow tracksuit", mediaType: "movies" },
+      { name: "The Man with the Yellow Hat", origin: "Curious George", wikiSlug: "Curious_George", hint: "Caretaker dressed head-to-toe in bright yellow", mediaType: "books" },
+      { name: "Woodstock", origin: "Peanuts / Charles M. Schulz", wikiSlug: "Woodstock_(Peanuts)", hint: "Tiny yellow bird best friend of Snoopy", mediaType: "comics" },
+      { name: "Wario", origin: "Nintendo / Super Mario", wikiSlug: "Wario", hint: "Mustachioed rival in a yellow cap and shirt", mediaType: "games" }
+    ]
+  }
+];
+
 // src/data/verifiedCharacterSets.ts
-var VERIFIED_CATEGORIES = [
+var LEGACY_BROAD_CATEGORY_IDS = /* @__PURE__ */ new Set([
+  "glasses-spectacles-goggles",
+  "iconic-hats",
+  "bald-hairless",
+  "masks-helmets-disguises",
+  "sleuths-and-detectives",
+  "magic-wizards-witches",
+  "fathers",
+  "food-culinary",
+  "green-design",
+  "blue-design",
+  "legendary-weapons",
+  "scars-eyepatches",
+  "animal-companions",
+  "iconic-capes-cloaks",
+  "canonical-romance",
+  "iconic-vehicles",
+  "morally-grey-antiheroes",
+  "redeemed-villains",
+  "resurrected-characters",
+  "brand-mascots",
+  "food-obsessed",
+  "mad-scientists",
+  "white-gloves",
+  "purple-pink-design",
+  "aquatic-underwater",
+  "purely-evil-villains",
+  "ghosts-spirits",
+  "emotional-androids",
+  "vampires",
+  "aliens-on-earth",
+  "secret-identities",
+  "signature-laugh",
+  "comic-relief-sidekicks",
+  "famous-catchphrase",
+  "politicians",
+  "city-protectors",
+  "shapeshifters",
+  "horns-wings-appendages"
+]);
+var BASE_VERIFIED_CATEGORIES = [
   {
     id: "glasses-spectacles-goggles",
     commonalityIds: [72],
@@ -1051,183 +1761,641 @@ var VERIFIED_CATEGORIES = [
     ]
   }
 ];
+var VERIFIED_CATEGORIES = [
+  ...BROAD_VERIFIED_CATEGORIES,
+  ...BASE_VERIFIED_CATEGORIES.map((cat) => ({
+    ...cat,
+    breadth: cat.breadth ?? (LEGACY_BROAD_CATEGORY_IDS.has(cat.id) ? "broad" : "medium"),
+    requiredMedia: cat.requiredMedia ?? (cat.id === "brand-mascots" ? ["real_world"] : void 0)
+  }))
+];
+
+// src/data/mediaTypes.ts
+var MEDIA_TYPE_OPTIONS = [
+  { id: "movies", label: "Movies", shortLabel: "Movies", examples: "Star Wars, Harry Potter, LOTR" },
+  { id: "tv", label: "TV Shows", shortLabel: "TV", examples: "Breaking Bad, The Office, Friends" },
+  { id: "animation", label: "Animation", shortLabel: "Cartoons", examples: "Disney, Pixar, Simpsons, Scooby-Doo" },
+  { id: "anime", label: "Anime", shortLabel: "Anime", examples: "Dragon Ball, One Piece, Naruto, Pokemon" },
+  { id: "games", label: "Video Games", shortLabel: "Games", examples: "Mario, Zelda, Sonic, Halo" },
+  { id: "comics", label: "Superheroes", shortLabel: "Superheroes", examples: "Marvel, DC, Watchmen, TMNT" },
+  { id: "books", label: "Books & Myths", shortLabel: "Books", examples: "Sherlock, Roald Dahl, Mythology" },
+  { id: "real_world", label: "Real World", shortLabel: "Real World", examples: "History, Celebs, Brand Mascots" }
+];
+var ALL_MEDIA_TYPES = MEDIA_TYPE_OPTIONS.map((m) => m.id);
+var MEDIA_TYPE_LABELS = MEDIA_TYPE_OPTIONS.reduce(
+  (acc, item) => {
+    acc[item.id] = item.label;
+    return acc;
+  },
+  {}
+);
+var ANIME_PATTERNS = [
+  /\banime\b/i,
+  /\bmanga\b/i,
+  /\bdragon ball\b/i,
+  /\bone piece\b/i,
+  /\bnaruto\b/i,
+  /\bpok[eé]mon\b/i,
+  /\bfullmetal alchemist\b/i,
+  /\bone[- ]punch man\b/i,
+  /\bsailor moon\b/i,
+  /\binuyasha\b/i,
+  /\brumiko takahashi\b/i,
+  /\bdeath note\b/i,
+  /\battack on titan\b/i,
+  /\bmy hero academia\b/i,
+  /\bdemon slayer\b/i,
+  /\bjujutsu kaisen\b/i,
+  /\bbleach\b/i,
+  /\bstudio ghibli\b/i,
+  /\bspirited away\b/i,
+  /\btotoro\b/i,
+  /\bprincess mononoke\b/i,
+  /\bhowl'?s moving castle\b/i,
+  /\bneon genesis evangelion\b/i,
+  /\bcowboy bebop\b/i,
+  /\bjojo'?s bizarre\b/i,
+  /\byu-gi-oh\b/i,
+  /\bastro boy\b/i,
+  /\bosamu tezuka\b/i,
+  /\bhunter x hunter\b/i,
+  /\bdr\.?\s*stone\b/i,
+  /\bchainsaw man\b/i,
+  /\bspy x family\b/i,
+  /\btokyo ghoul\b/i,
+  /\bfairy tail\b/i,
+  /\bcode geass\b/i,
+  /\bgundam\b/i,
+  /\bakira\b/i,
+  /\bhatsune miku\b/i,
+  /\bvocaloid\b/i,
+  /\bsword art online\b/i,
+  /\bfrieren\b/i,
+  /\bhellsing\b/i,
+  /\bberserk\b/i,
+  /\btrigun\b/i,
+  /\bhello kitty\b/i,
+  /\bsanrio\b/i
+];
+var GAMES_PATTERNS = [
+  /\bvideo game/i,
+  /\bnintendo\b/i,
+  /\bsuper mario\b/i,
+  /\blegend of zelda\b/i,
+  /\bsega\b/i,
+  /\bsonic\b/i,
+  /\bcapcom\b/i,
+  /\bmega man\b/i,
+  /\bhalo\b/i,
+  /\bgod of war\b/i,
+  /\bfinal fantasy\b/i,
+  /\bmetal gear\b/i,
+  /\bmortal kombat\b/i,
+  /\bthe last of us\b/i,
+  /\bthe witcher\b/i,
+  /\bpac-?man\b/i,
+  /\bluigi'?s mansion\b/i,
+  /\bcastlevania\b/i,
+  /\bspyro\b/i,
+  /\bcrash bandicoot\b/i,
+  /\btomb raider\b/i,
+  /\boverwatch\b/i,
+  /\bminecraft\b/i,
+  /\bfortnite\b/i,
+  /\bpokemon\b/i,
+  /\bkirby\b/i,
+  /\bdonkey kong\b/i,
+  /\bmetroid\b/i,
+  /\bstreet fighter\b/i,
+  /\btekken\b/i,
+  /\bmass effect\b/i,
+  /\bportal\b/i,
+  /\bhalf-life\b/i,
+  /\bdoom\b/i,
+  /\bundertale\b/i,
+  /\banimal crossing\b/i,
+  /\bgrand theft auto\b/i,
+  /\bred dead\b/i,
+  /\bresident evil\b/i,
+  /\bsilent hill\b/i,
+  /\bpersona\b/i,
+  /\bkingdom hearts\b/i,
+  /\bskyrim\b/i,
+  /\belder scrolls\b/i,
+  /\bfallout\b/i,
+  /\bcyberpunk 2077\b/i,
+  /\bbioshock\b/i,
+  /\bassassin'?s creed\b/i,
+  /\bdark souls\b/i,
+  /\belden ring\b/i,
+  /\bdevil may cry\b/i,
+  /\bworld of warcraft\b/i,
+  /\bleague of legends\b/i,
+  /\bstar fox\b/i,
+  /\bcuphead\b/i,
+  /\bfive nights at freddy/i,
+  /\bwhere in the world is carmen sandiego/i,
+  /\bcarmen sandiego\b/i
+];
+var COMICS_PATTERNS = [
+  /\bmarvel\b/i,
+  /\bdc comics\b/i,
+  /\bdc\s*\/\s*vertigo\b/i,
+  /\balan moore\s*\/\s*dc\b/i,
+  /\bwatchmen\b/i,
+  /\bdark horse comics\b/i,
+  /\bimage comics\b/i,
+  /\binvincible\b/i,
+  /\bteenage mutant ninja turtles\b/i,
+  /\bx-men\b/i,
+  /\bavengers\b/i,
+  /\bjustice league\b/i,
+  /\bteen titans\b/i,
+  /\bhellboy\b/i,
+  /\bspawn\b/i,
+  /\bharvey comics\b/i,
+  /\barchie comics\b/i,
+  /\bpeanuts\b/i,
+  /\bcharles m\.? schulz\b/i,
+  /\bgarfield\b/i,
+  /\bcalvin and hobbes\b/i,
+  /\be\.\s*c\.\s*segar\b/i,
+  /\bpopeye\b/i,
+  /\btintin\b/i,
+  /\basterix\b/i,
+  /\bthe smurfs\b/i,
+  /\brichie rich\b/i,
+  /\bscott pilgrim\b/i,
+  /\bthe boys\b/i
+];
+var ANIMATION_PATTERNS = [
+  /\bdisney\b/i,
+  /\bpixar\b/i,
+  /\bdreamworks\b/i,
+  /\bnickelodeon\b/i,
+  /\bcartoon network\b/i,
+  /\bscooby-doo\b/i,
+  /\bhanna-barbera\b/i,
+  /\bthe simpsons\b/i,
+  /\bfuturama\b/i,
+  /\bfamily guy\b/i,
+  /\bamerican dad\b/i,
+  /\bbob'?s burgers\b/i,
+  /\bsouth park\b/i,
+  /\brick and morty\b/i,
+  /\bbojack horseman\b/i,
+  /\barcher\b/i,
+  /\bspongebob\b/i,
+  /\bavatar:\s*the last airbender\b/i,
+  /\badventure time\b/i,
+  /\bgravity falls\b/i,
+  /\bphineas and ferb\b/i,
+  /\bkim possible\b/i,
+  /\bpowerpuff girls\b/i,
+  /\bdexter'?s laboratory\b/i,
+  /\bjimmy neutron\b/i,
+  /\binvader zim\b/i,
+  /\brugrats\b/i,
+  /\bhey arnold\b/i,
+  /\bdaria\b/i,
+  /\blooney tunes\b/i,
+  /\bwarner bros\.?\s*animation\b/i,
+  /\btom and jerry\b/i,
+  /\bwalter lantz\b/i,
+  /\bwoody woodpecker\b/i,
+  /\bthe flintstones\b/i,
+  /\bthe jetsons\b/i,
+  /\binspector gadget\b/i,
+  /\bmasters of the universe\b/i,
+  /\btransformers\b/i,
+  /\bgargoyles\b/i,
+  /\bthe muppets\b/i,
+  /\bsesame street\b/i,
+  /\barthur\s*\/\s*pbs\b/i,
+  /\balvin and the chipmunks\b/i,
+  /\bbluey\b/i,
+  /\bpeppa pig\b/i,
+  /\bthe incredibles\b/i,
+  /\bmonsters,?\s*inc/i,
+  /\btoy story\b/i,
+  /\bfinding nemo\b/i,
+  /\bfinding dory\b/i,
+  /\binside out\b/i,
+  /\bwall-?e\b/i,
+  /\bratatouille\b/i,
+  /\bcars\b/i,
+  /\bup\s*\(2009\)/i,
+  /\bcoco\b/i,
+  /\bencanto\b/i,
+  /\bfrozen\b/i,
+  /\bmoana\b/i,
+  /\bthe lion king\b/i,
+  /\baladdin\b/i,
+  /\bthe little mermaid\b/i,
+  /\bbeauty and the beast\b/i,
+  /\bsleeping beauty\b/i,
+  /\bcinderella\b/i,
+  /\bsnow white\b/i,
+  /\b101 dalmatians\b/i,
+  /\bmulan\b/i,
+  /\blilo & stitch\b/i,
+  /\bthe princess and the frog\b/i,
+  /\bthe emperor'?s new groove\b/i,
+  /\bbig hero 6\b/i,
+  /\bzootopia\b/i,
+  /\bwreck-it ralph\b/i,
+  /\btangled\b/i,
+  /\bbrave\b/i,
+  /\bshrek\b/i,
+  /\bkung fu panda\b/i,
+  /\bhow to train your dragon\b/i,
+  /\bmegamind\b/i,
+  /\bmadagascar\b/i,
+  /\bdespicable me\b/i,
+  /\bminions\b/i,
+  /\bice age\b/i,
+  /\bhotel transylvania\b/i,
+  /\bthe iron giant\b/i,
+  /\bthe nightmare before christmas\b/i,
+  /\bwho framed roger rabbit\b/i,
+  /\bpinocchio\b/i,
+  /\bdumbo\b/i,
+  /\bwallace & gromit\b/i,
+  /\bthe pink panther\b/i,
+  /\bthe land before time\b/i
+];
+var REAL_WORLD_PATTERNS = [
+  /\bhistory\b/i,
+  /\bhistorical\b/i,
+  /\bamerican history\b/i,
+  /\bancient (egypt|rome|greece|macedonia)\b/i,
+  /\bbritish monarchy\b/i,
+  /\bfrench empire\b/i,
+  /\bmongol empire\b/i,
+  /\btudor england\b/i,
+  /\bamerican old west\b/i,
+  /\bamerican red cross\b/i,
+  /\bnasa\b/i,
+  /\bsoviet space\b/i,
+  /\bscience\b/i,
+  /\bphysics\b/i,
+  /\bmusic\b/i,
+  /\bthe beatles\b/i,
+  /\bguns n'? roses\b/i,
+  /\bqueen\s*\/\s*rock\b/i,
+  /\bpop music\b/i,
+  /\brock\b/i,
+  /\bcelebrity\b/i,
+  /\bculinary icon\b/i,
+  /\bfood network\b/i,
+  /\bgreat british bake/i,
+  /\bprocter & gamble\b/i,
+  /\bmascot\b/i,
+  /\bbrand\b/i,
+  /\bkfc\b/i,
+  /\bmcdonald/i,
+  /\bkellogg/i,
+  /\bgeneral mills\b/i,
+  /\bgeico\b/i,
+  /\bmichelin\b/i,
+  /\bpillsbury\b/i,
+  /\bcheetos\b/i,
+  /\bplanters\b/i,
+  /\bquaker\b/i,
+  /\bgreen giant\b/i,
+  /\bkool-aid\b/i,
+  /\bwwe\b/i,
+  /\bpro wrestling\b/i,
+  /\bsports\b/i,
+  /\breal life\b/i,
+  /\bauthor & travel\b/i,
+  /\bamerican history \/ musical\b/i,
+  /\bclassical music\b/i,
+  /\bcountry music\b/i,
+  /\bpop icon\b/i
+];
+var BOOKS_PATTERNS = [
+  /\barthur conan doyle\b/i,
+  /\bagatha christie\b/i,
+  /\bcarolyn keene\b/i,
+  /\broald dahl\b/i,
+  /\bdr\.?\s*seuss\b/i,
+  /\bbram stoker\b/i,
+  /\bmary shelley\b/i,
+  /\bjohnston mcculley\b/i,
+  /\bmichael bond\b/i,
+  /\ba\.\s*a\.\s*milne\b/i,
+  /\bj\.?\s*m\.?\s*barrie\b/i,
+  /\bgaston leroux\b/i,
+  /\bcarlo collodi\b/i,
+  /\blewis carroll\b/i,
+  /\balice in wonderland\b/i,
+  /\brick riordan\b/i,
+  /\bmargery williams\b/i,
+  /\be\.\s*t\.\s*a\.\s*hoffmann\b/i,
+  /\ba christmas carol\b/i,
+  /\bcharles dickens\b/i,
+  /\bcharlotte bront/i,
+  /\bjane austen\b/i,
+  /\bf\.\s*scott fitzgerald\b/i,
+  /\bl\.\s*m\.\s*montgomery\b/i,
+  /\bastrid lindgren\b/i,
+  /\bmark twain\b/i,
+  /\bstephen king\b/i,
+  /\banne rice\b/i,
+  /\binterview with the vampire\b/i,
+  /\brobert louis stevenson\b/i,
+  /\bwashington irving\b/i,
+  /\bwhere'?s waldo\b/i,
+  /\bmartin handford\b/i,
+  /\bfolklore\b/i,
+  /\bmythology\b/i,
+  /\bmyth\b/i,
+  /\barthurian legend\b/i,
+  /\bfairy tale\b/i,
+  /\bliterature\b/i,
+  /\bnovel\b/i,
+  /\bbook/i,
+  /\bhomer\b/i,
+  /\bshakespeare\b/i,
+  /\bfrankenstein\b/i,
+  /\bdracula\b/i,
+  /\bpeter pan\b/i,
+  /\bmatilda\b/i,
+  /\bpercy jackson\b/i,
+  /\bpaddington\b/i,
+  /\bsherlock holmes\b/i,
+  /\bannie\b/i,
+  /\bthe great gatsby\b/i
+];
+var TV_PATTERNS = [
+  /\bbreaking bad\b/i,
+  /\bbetter call saul\b/i,
+  /\bgame of thrones\b/i,
+  /\bstranger things\b/i,
+  /\bthe office\b/i,
+  /\bparks and recreation\b/i,
+  /\bfriends\b/i,
+  /\bseinfeld\b/i,
+  /\bdoctor who\b/i,
+  /\bstar trek\b/i,
+  /\bcolumbo\b/i,
+  /\bmonk\b/i,
+  /\bveronica mars\b/i,
+  /\bfamily matters\b/i,
+  /\bthe bear\b/i,
+  /\bheroes\b/i,
+  /\bbuffy\b/i,
+  /\bwhat we do in the shadows\b/i,
+  /\balf\b/i,
+  /\bmork & mindy\b/i,
+  /\bdisney channel\b/i,
+  /\bhannah montana\b/i,
+  /\bthe west wing\b/i,
+  /\bveep\b/i,
+  /\bhouse of cards\b/i,
+  /\bhouse,?\s*m\.?d\.?\b/i,
+  /\bgrey'?s anatomy\b/i,
+  /\bsuccession\b/i,
+  /\bted lasso\b/i,
+  /\bthe addams family\b/i,
+  /\bthe mandalorian\b/i,
+  /\bsherlock\s*\(bbc\)/i,
+  /\bthe twilight zone\b/i,
+  /\bx-files\b/i,
+  /\bthe sopranos\b/i,
+  /\bfleabag\b/i,
+  /\bmalcolm in the middle\b/i,
+  /\bsaved by the bell\b/i,
+  /\btwin peaks\b/i,
+  /\btv\s*series\b/i,
+  /\bsitcom\b/i,
+  /\btelevision\b/i,
+  /\bnetflix\b/i,
+  /\bhbo\b/i
+];
+var MOVIES_PATTERNS = [
+  /\bstar wars\b/i,
+  /\bharry potter\b/i,
+  /\blord of the rings\b/i,
+  /\bthe hobbit\b/i,
+  /\bback to the future\b/i,
+  /\bindiana jones\b/i,
+  /\bpirates of the caribbean\b/i,
+  /\bthe matrix\b/i,
+  /\bthe terminator\b/i,
+  /\bterminator 2\b/i,
+  /\bghostbusters\b/i,
+  /\baustin powers\b/i,
+  /\bjames bond\b/i,
+  /\b007\b/i,
+  /\bfast & furious\b/i,
+  /\bknives out\b/i,
+  /\bglass onion\b/i,
+  /\bmad max\b/i,
+  /\bnightmare on elm street\b/i,
+  /\bfriday the 13th\b/i,
+  /\bscream\b/i,
+  /\bchild'?s play\b/i,
+  /\bbeetlejuice\b/i,
+  /\bghost \(1990\)/i,
+  /\bace ventura\b/i,
+  /\bbill & ted\b/i,
+  /\bthe hunger games\b/i,
+  /\bthe princess bride\b/i,
+  /\btwilight\b/i,
+  /\bbarbie\b/i,
+  /\bavatar\b/i,
+  /\bjurassic park\b/i,
+  /\bjurassic world\b/i,
+  /\be\.t\./i,
+  /\balien\b/i,
+  /\bhome alone\b/i,
+  /\bthe wizard of oz\b/i,
+  /\bthe devil wears prada\b/i,
+  /\blegally blonde\b/i,
+  /\bdie hard\b/i,
+  /\bsilence of the lambs\b/i,
+  /\bschool of rock\b/i,
+  /\bmary poppins\b/i,
+  /\btoho\b/i,
+  /\bgodzilla\b/i,
+  /\b300\b/i,
+  /\bted \(2012\)/i,
+  /\bnosferatu\b/i,
+  /\bfilm\b/i,
+  /\bmovie\b/i,
+  /\bcinema\b/i,
+  /\bmean girls\b/i,
+  /\bforrest gump\b/i,
+  /\btitanic\b/i,
+  /\bjaws\b/i,
+  /\brock[ey]\b/i,
+  /\btop gun\b/i,
+  /\bmission:\s*impossible\b/i,
+  /\bjohn wick\b/i,
+  /\bdune\b/i,
+  /\bwilly wonka\b/i
+];
+function classifyCharacterMedia(name, origin = "", explicitMediaType) {
+  if (explicitMediaType) return explicitMediaType;
+  const originText = origin.trim();
+  const combined = `${originText} ${name}`.trim();
+  const lowerName = name.toLowerCase();
+  if (lowerName.includes("pikachu") || lowerName.includes("ash ketchum") || lowerName.includes("ditto") || lowerName.includes("jigglypuff") || lowerName.includes("misty") || lowerName.includes("mewtwo")) {
+    return "anime";
+  }
+  if (lowerName.includes("barbie") && originText.toLowerCase().includes("2023")) {
+    return "movies";
+  }
+  if (lowerName.includes("santa claus") || lowerName.includes("frosty the snowman")) {
+    return "books";
+  }
+  if (lowerName.includes("king leonidas") || lowerName.includes("napoleon") || lowerName.includes("cleopatra") || lowerName.includes("julius caesar") || lowerName.includes("abraham lincoln") || lowerName.includes("alexander hamilton")) {
+    return "real_world";
+  }
+  if (lowerName.includes("din djarin") || lowerName.includes("mandalorian")) {
+    return "tv";
+  }
+  if (lowerName.includes("winnie the pooh") || lowerName.includes("tinker bell") || lowerName.includes("pinocchio") || lowerName.includes("peter pan")) {
+    return "animation";
+  }
+  if (ANIME_PATTERNS.some((re) => re.test(originText))) return "anime";
+  if (GAMES_PATTERNS.some((re) => re.test(originText))) return "games";
+  if (COMICS_PATTERNS.some((re) => re.test(originText))) return "comics";
+  if (REAL_WORLD_PATTERNS.some((re) => re.test(originText))) return "real_world";
+  if (ANIMATION_PATTERNS.some((re) => re.test(originText))) return "animation";
+  if (TV_PATTERNS.some((re) => re.test(originText))) return "tv";
+  if (MOVIES_PATTERNS.some((re) => re.test(originText))) return "movies";
+  if (BOOKS_PATTERNS.some((re) => re.test(originText))) return "books";
+  if (ANIME_PATTERNS.some((re) => re.test(combined))) return "anime";
+  if (GAMES_PATTERNS.some((re) => re.test(combined))) return "games";
+  if (COMICS_PATTERNS.some((re) => re.test(combined))) return "comics";
+  if (REAL_WORLD_PATTERNS.some((re) => re.test(combined))) return "real_world";
+  if (ANIMATION_PATTERNS.some((re) => re.test(combined))) return "animation";
+  if (TV_PATTERNS.some((re) => re.test(combined))) return "tv";
+  if (BOOKS_PATTERNS.some((re) => re.test(combined))) return "books";
+  return "movies";
+}
+function normalizeMediaTypes(raw) {
+  const validSet = new Set(ALL_MEDIA_TYPES);
+  let list = [];
+  if (Array.isArray(raw)) {
+    list = raw.map((item) => String(item).trim().toLowerCase());
+  } else if (typeof raw === "string" && raw.trim().length > 0) {
+    list = raw.split(",").map((item) => item.trim().toLowerCase()).filter(Boolean);
+  }
+  const filtered = Array.from(new Set(list.filter((item) => validSet.has(item))));
+  return filtered.length > 0 ? filtered : [...ALL_MEDIA_TYPES];
+}
+function isCharacterAllowedForMedia(character, enabledMediaTypes) {
+  if (!enabledMediaTypes || enabledMediaTypes.length === 0 || enabledMediaTypes.length >= ALL_MEDIA_TYPES.length) {
+    return true;
+  }
+  const mediaType = classifyCharacterMedia(character.name, character.origin, character.mediaType);
+  return enabledMediaTypes.includes(mediaType);
+}
 
 // public/assets/aistudio/Commonalities_6c05b138.json
 var Commonalities_6c05b138_default = [
-  { id: 1, trait: "Both characters have artificial, robotic, or cybernetic limbs." },
-  { id: 2, trait: "Both characters are known for an iconic scar, eyepatch, or facial marking." },
-  { id: 3, trait: "Both characters possess superhuman durability or regenerative healing." },
-  { id: 4, trait: "Both characters conceal their true face behind a mask, helmet, or heavy disguise." },
-  { id: 5, trait: "Both characters share a distinct, non-human hair or skin color (e.g., silver hair, green skin)." },
-  { id: 6, trait: "Both characters underwent an experimental procedure or ritual that permanently altered their biology." },
-  { id: 7, trait: "Both characters wear an iconic longcoat, cape, or cloak that defines their silhouette." },
-  { id: 8, trait: "Both characters possess unnatural, glowing, or mismatched eyes (heterochromia)." },
-  { id: 9, trait: "Both characters are physically non-humanoid or constantly shift forms." },
-  { id: 10, trait: "Both characters are notably diminutive or towering compared to everyone around them." },
-  { id: 11, trait: "Both characters have prominent horns, wings, or animal appendages." },
-  { id: 12, trait: "Both characters are fathers." },
-  { id: 13, trait: "Both characters have a spouse or a canonical romantic partner." },
-  { id: 14, trait: "Both characters are accompanied by a loyal pet or animal familiar." },
-  { id: 15, trait: "Both characters are motivated by avenging a lost family member." },
-  { id: 16, trait: "Both characters mentor an impulsive or rebellious younger prot\xE9g\xE9." },
-  { id: 17, trait: "Both characters are the last surviving member of their clan, race, or order." },
-  { id: 18, trait: "Both characters are royalty who were exiled or willingly renounced their throne." },
-  { id: 19, trait: "Both characters use an alias because their real name is widely feared or hunted." },
-  { id: 20, trait: "Both characters share an intense 'frenemy' rivalry with a former childhood friend." },
-  { id: 21, trait: "Both characters were raised by an adoptive parent who was originally their enemy." },
-  { id: 22, trait: "Both characters have an estranged twin or evil sibling." },
-  { id: 23, trait: "Both characters lead an elite military unit or outlaw mercenary guild." },
-  { id: 24, trait: "Both characters wield a legendary, named weapon (e.g., a specific sword, hammer, or staff)." },
-  { id: 25, trait: "Both characters rely on a sentient or talking companion item (like an AI assistant or cursed blade)." },
-  { id: 26, trait: "Both characters draw power from a dark or forbidden source they struggle to control." },
-  { id: 27, trait: "Both characters can manipulate a specific element (e.g., lightning, shadow, ice, blood)." },
-  { id: 28, trait: "Both characters travel in an iconic, modified vehicle, mount, or starship." },
-  { id: 29, trait: "Both characters possess the ability to travel through time or manipulate the flow of time." },
-  { id: 30, trait: "Both characters can teleport or phase through solid objects." },
-  { id: 31, trait: "Both characters fight using telekinesis or invisible mental constructs." },
-  { id: 32, trait: "Both characters channel magic or energy through specialized musical instruments or melodies." },
-  { id: 33, trait: "Both characters are master gunslingers or archers known for impossible trick shots." },
-  { id: 34, trait: "Both characters use cards, dice, or games of chance to activate their powers." },
-  { id: 35, trait: "Both characters are morally grey antiheroes." },
-  { id: 36, trait: "Both characters were originally introduced as villains before undergoing redemption." },
-  { id: 37, trait: "Both characters made a tragic, fatal contract to protect someone they loved." },
-  { id: 38, trait: "Both characters were sealed away, frozen, or trapped in stasis for centuries before awakening." },
-  { id: 39, trait: "Both characters operate outside the law while following a strict personal code of honor." },
-  { id: 40, trait: "Both characters died and were resurrected through supernatural or scientific means." },
-  { id: 41, trait: "Both characters were betrayed by the mentor or institution they trusted most." },
-  { id: 42, trait: "Both characters are doomed by a prophetic curse they actively try to avert." },
-  { id: 43, trait: "Both characters sacrificed their humanity or sanity in pursuit of knowledge or victory." },
-  { id: 44, trait: "Both characters are amnesiacs reconstructing their dark past." },
-  { id: 45, trait: "Both characters carry the guilt of inadvertently destroying their own home world or city." },
-  { id: 46, trait: "Both characters serve as commercial or food brand mascots." },
-  { id: 47, trait: "Both characters have an obsessive love for a specific food or drink (e.g., ramen, chimichangas, coffee)." },
-  { id: 48, trait: "Both characters regularly break the fourth wall and acknowledge the audience." },
-  { id: 49, trait: "Both characters debuted in the 1980s or 1990s." },
-  { id: 50, trait: "Both characters have appeared as playable guest fighters in major crossover games." },
-  { id: 51, trait: "Both characters share the same voice actor across notable dubs or adaptations." },
-  { id: 52, trait: "Both characters work as cynical private investigators, detectives, or bounty hunters." },
-  { id: 53, trait: "Both characters are eccentric, mad scientists responsible for their own problems." },
-  { id: 54, trait: "Both characters run an underground tavern, antique shop, or black-market bar." },
-  { id: 55, trait: "Both characters are known for a famous catchphrase they repeat before finishing a battle." },
-  { id: 56, trait: "Both characters have no arms or legs (floating hands/feet or limbless)." },
-  { id: 57, trait: "Both characters wear white cartoon or butler-style gloves." },
-  { id: 58, trait: "Both characters are predominantly green in character design or wardrobe." },
-  { id: 59, trait: "Both characters are predominantly blue in character design or wardrobe." },
-  { id: 60, trait: "Both characters are predominantly purple or pink in character design or wardrobe." },
-  { id: 61, trait: "Both characters are prehistoric beings (dinosaurs, cavemen, or ancient fossils)." },
-  { id: 62, trait: "Both characters are aquatic or spend their entire lives underwater." },
-  { id: 63, trait: "Both characters are available as skins or crossovers in Fortnite." },
-  { id: 64, trait: 'Both characters share the first name "John" (or a variation like Jon/Jonathan).' },
-  { id: 65, trait: 'Both characters share the first name "Jimmy" (or James/Jim).' },
-  { id: 66, trait: 'Both characters share the first name "Jack" (or Jackson/Jackie).' },
-  { id: 67, trait: "Both characters are core members of a four-person squad or quartet." },
-  { id: 68, trait: "Both characters are purely irredeemable, cartoonishly evil main villains." },
-  { id: 69, trait: "Both characters appear in the SpongeBob SquarePants animated universe." },
-  { id: 70, trait: "Both characters are sentient food items or anthropomorphic dishes." },
-  { id: 71, trait: "Both characters are completely bald or lack any head hair by design." },
-  { id: 72, trait: "Both characters wear prominent, oversized glasses, spectacles, or goggles." },
-  { id: 73, trait: "Both characters wear an iconic hat (fedora, top hat, cowboy hat, or wizard hat) that rarely comes off." },
-  { id: 74, trait: "Both characters speak in third person or cannot speak in coherent human sentences." },
-  { id: 75, trait: "Both characters possess a demonic inner entity or second personality sharing their body." },
-  { id: 76, trait: "Both characters fight exclusively with hand-to-hand martial arts rather than weapons or magic." },
-  { id: 77, trait: "Both characters are professional chefs, bakers, or culinary perfectionists." },
-  { id: 78, trait: "Both characters are ghosts, spirits, or undead apparitions." },
-  { id: 79, trait: "Both characters are pilots who control a giant mecha, robot, or titan." },
-  { id: 80, trait: "Both characters are animated skeletons or animated suits of armor." },
-  { id: 81, trait: "Both characters have detachable body parts that they use in combat or comedy." },
-  { id: 82, trait: "Both characters are royalty who rule over an underground or underworld kingdom." },
-  { id: 83, trait: "Both characters have a severe, comedic phobia of something innocuous (e.g., water, cats, germs)." },
-  { id: 84, trait: "Both characters are androids or gynoids who developed genuine human emotions." },
-  { id: 85, trait: "Both characters are bounty hunters who capture their targets strictly for monetary gain." },
-  { id: 86, trait: "Both characters are shapeshifting mimics or doppelg\xE4ngers." },
-  { id: 87, trait: "Both characters wield twin blades or dual-wield pistols." },
-  { id: 88, trait: "Both characters are tied to an iconic musical instrument they carry into dangerous situations." },
-  { id: 89, trait: "Both characters are vampires, dhampirs, or blood-drinking supernatural entities." },
-  { id: 90, trait: "Both characters are alien refugees living undercover on contemporary Earth." },
-  { id: 91, trait: "Both characters are voiced by the same legendary celebrity guest actor (e.g., Keith David, Mark Hamill, Jack Black)." },
-  { id: 92, trait: "Both characters originate from video games released during the fifth console generation (PS1 / N64 / Saturn)." },
-  { id: 93, trait: "Both characters use heavy explosives, bombs, or dynamite as their primary offensive tool." },
-  { id: 94, trait: "Both characters are gods, deities, or demigods stripped of their cosmic divinity." },
-  { id: 95, trait: "Both characters are anthropomorphic animals who walk on two legs and hold white-collar jobs." },
-  { id: 96, trait: "Both characters have a sentient shadow that acts independently of their body." },
-  { id: 97, trait: "Both characters are known for drinking tea, coffee, or a signature brew during tense conversations." },
-  { id: 98, trait: "Both characters were created in a laboratory vat as a cloned weapon." },
-  { id: 99, trait: "Both characters belong to a secret order of silent monks, assassins, or templars." },
-  { id: 100, trait: "Both characters fight while blindfolded or are completely blind with heightened other senses." },
-  { id: 101, trait: "Both characters have their powers directly amplified or restricted by moonlight or sunlight." },
-  { id: 102, trait: "Both characters possess a mechanical pocket watch, compass, or trinket from their deceased partner." },
-  { id: 103, trait: "Both characters are infamous sky pirates or captain an airship." },
-  { id: 104, trait: "Both characters are known for wearing an unbuttoned suit, trench coat, or loosened tie." },
-  { id: 105, trait: "Both characters have an iconic theme song or leitmotif featuring heavy brass or pipe organ." },
-  { id: 106, trait: "Both characters can grow to gargantuan, skyscraper-level proportions when enraged." },
-  { id: 107, trait: "Both characters are comic relief sidekicks who accidentally resolve the main conflict." },
-  { id: 108, trait: "Both characters were turned into an animal by a witch or sorcerer's curse." },
-  { id: 109, trait: "Both characters are heavily associated with an iconic umbrella or parasol used as a weapon." },
-  { id: 110, trait: "Both characters communicate strictly through telepathy or text projections." },
-  { id: 111, trait: "Both characters are time-loop prisoners forced to repeat a single catastrophic day." },
-  { id: 112, trait: "Both characters run an orphanage, school, or academy for gifted or dangerous youths." },
-  { id: 113, trait: "Both characters have a price on their head exceeding one billion credits or currency units." },
-  { id: 114, trait: "Both characters possess golden or gilded armor that signifies their legendary rank." },
-  { id: 115, trait: "Both characters ride an oversized mythical beast or chimeric creature rather than walking." },
-  { id: 116, trait: "Both characters are addicted to gambling and regularly wager their soul or freedom." },
-  { id: 117, trait: "Both characters have a mechanical voice or rely on a voice synthesizer to speak." },
-  { id: 118, trait: "Both characters were raised by wild beasts or monsters in the wilderness." },
-  { id: 119, trait: "Both characters carry a cursed book, grimoire, or tome strapped to their waist." },
-  { id: 120, trait: "Both characters fight using thread, wires, or invisible strings." },
-  { id: 121, trait: "Both characters were originally statues, toys, or wooden figures brought to life by magic." },
-  { id: 122, trait: "Both characters wield heavy shields as their primary offensive weapon." },
-  { id: 123, trait: "Both characters can manipulate gravity or walk freely along walls and ceilings." },
-  { id: 124, trait: "Both characters carry the soul of their deceased sibling inside an amulet or weapon." },
-  { id: 125, trait: "Both characters are professional thieves who leave a calling card before every heist." },
-  { id: 126, trait: "Both characters are trapped inside a digital simulation, virtual reality game, or cyberspace." },
-  { id: 127, trait: "Both characters fight primarily by summoning familiars, monsters, or astral avatars." },
-  { id: 128, trait: "Both characters have visible mechanical gears, steam vents, or clockwork components in their bodies." },
-  { id: 129, trait: "Both characters are bounty hunters pursuing the specific protagonist of their series." },
-  { id: 130, trait: "Both characters wear heavy bandaging across their torso, arms, or head to conceal severe injuries." },
-  { id: 131, trait: "Both characters have a signature laugh that signals their entrance into a scene." },
-  { id: 132, trait: "Both characters rely on potions, vials, or chemical serums to trigger temporary transformations." },
-  { id: 133, trait: "Both characters are guardians of an ancient gate, portal, or bridge that prevents interdimensional invasion." },
-  { id: 134, trait: "Both characters are former world-champion fighters who retired after an accidental fatality." },
-  { id: 135, trait: "Both characters fight utilizing sharp claws integrated directly into their combat gloves or gauntlets." },
-  { id: 136, trait: "Both characters have an obsessive collector habit (e.g., collecting rare coins, cursed relics, teeth)." },
-  { id: 137, trait: "Both characters are sentient celestial bodies, stars, or personifications of planets." },
-  { id: 138, trait: "Both characters serve as the comic-relief muscle in a villainous three-person syndicate." },
-  { id: 139, trait: "Both characters wield a scythe or giant farming implement in direct combat." },
-  { id: 140, trait: "Both characters draw power directly from the fear, despair, or negative emotions of others." },
-  { id: 141, trait: "Both characters wear headphones, earmuffs, or auditory dampers as part of their character design." },
-  { id: 142, trait: "Both characters are pilots of submarines or seafaring ironclad vessels." },
-  { id: 143, trait: "Both characters possess a tail that functions as a prehensile third arm or concealed blade." },
-  { id: 144, trait: "Both characters were frozen in a block of ice before being thawed in modern times." },
-  { id: 145, trait: "Both characters are sentient plants, fungi, or botanical elemental humanoids." },
-  { id: 146, trait: "Both characters speak entirely in rhymes, riddles, or poetic couplets." },
-  { id: 147, trait: "Both characters are bound by a geas or magic oath that causes physical pain if broken." },
-  { id: 148, trait: "Both characters are known for carrying an unusually large backpack, trunk, or luggage bag on their travels." },
-  { id: 149, trait: "Both characters are mercenaries who switched sides halfway through the final battle for a higher payout." },
-  { id: 150, trait: "Both characters have a mechanical eye that functions as a scanner, targeting reticle, or camera." },
-  { id: 151, trait: "Both characters originate from an alternate timeline where their heroic faction lost the war." },
-  { id: 152, trait: "Both characters are renowned blacksmiths, armorers, or artificers who forged the setting's relic gear." },
-  { id: 153, trait: "Both characters have a signature deck of tarot cards used to predict major plot deaths." },
-  { id: 154, trait: "Both characters are space bounty hunters who fly solo ships across distant galaxies." },
-  { id: 155, trait: "Both characters possess an aura or energy field that immediately wilts nearby plant life." },
-  { id: 156, trait: "Both characters are martial artists who fight while completely intoxicated or asleep." },
-  { id: 157, trait: "Both characters wear roller skates, hover shoes, or motorized footwear in combat." },
-  { id: 158, trait: "Both characters are trapped in a pact with an infernal demon lord or cosmic entity." },
-  { id: 159, trait: "Both characters are legendary snipers who can hit targets over multiple miles away." },
-  { id: 160, trait: "Both characters carry a cursed lantern or torch that reveals invisible spirits and hidden doors." },
-  { id: 161, trait: "Both characters are known for consuming inedible matter (e.g., metal, rocks, glass) with zero ill effects." },
-  { id: 162, trait: "Both characters operate a mysterious train, ferry, or transport that carries souls to the afterlife." },
-  { id: 163, trait: "Both characters are politicians." },
-  { id: 164, trait: "Both characters have full time jobs." },
-  { id: 165, trait: "Both characters are motivated by protecting a specific city, domain, or home." },
-  { id: 166, trait: "Both characters belong to a larger organization, faction, or guild." },
-  { id: 167, trait: "Both characters are known for a specific, signature outfit or color palette." },
-  { id: 168, trait: "Both characters have experienced a major betrayal in their past." },
-  { id: 169, trait: "Both characters possess a secret identity or double life." },
-  { id: 170, trait: "Both characters fight using long-range or ranged weapons rather than close combat." },
-  { id: 171, trait: "Both characters are defined by a strong personal moral code or strict philosophy." },
-  { id: 172, trait: "Both characters originate from a world or setting governed by magic or supernatural rules." },
-  { id: 173, trait: "Both characters have a key relationship with a mentor or parental figure who shaped their journey." },
-  { id: 174, trait: "Both characters carry a tragic flaw or weakness that regularly hinders them." }
+  { id: 201, trait: "Both characters are from movies that grossed over a billion dollars.", breadth: "broad", requiredMedia: ["movies", "animation", "comics"] },
+  { id: 202, trait: "Both characters are smart.", breadth: "broad" },
+  { id: 203, trait: "Both characters don't wear trousers.", breadth: "broad" },
+  { id: 204, trait: "Both characters are royalty (kings, queens, princes, or princesses).", breadth: "broad" },
+  { id: 205, trait: "Both characters are animals or animal-like creatures.", breadth: "broad" },
+  { id: 206, trait: "Both characters are rich or wealthy.", breadth: "broad" },
+  { id: 207, trait: "Both characters can fly.", breadth: "broad" },
+  { id: 208, trait: "Both characters are villains or bad guys.", breadth: "broad" },
+  { id: 209, trait: "Both characters are superheroes or masked crime-fighters.", breadth: "broad", requiredMedia: ["comics", "animation", "anime", "movies"] },
+  { id: 210, trait: "Both characters are parents.", breadth: "broad" },
+  { id: 211, trait: "Both characters are kids or teenagers.", breadth: "broad" },
+  { id: 212, trait: "Both characters have red or orange hair.", breadth: "broad" },
+  { id: 213, trait: "Both characters have beards or mustaches.", breadth: "broad" },
+  { id: 214, trait: "Both characters are famous for being funny or goofy.", breadth: "broad" },
+  { id: 215, trait: "Both characters are orphans.", breadth: "broad" },
+  { id: 216, trait: "Both characters are famously strong or muscular.", breadth: "broad" },
+  { id: 217, trait: "Both characters famously wear red.", breadth: "broad" },
+  { id: 218, trait: "Both characters are leaders, captains, or bosses.", breadth: "broad" },
+  { id: 219, trait: "Both characters are robots, aliens, or monsters.", breadth: "broad" },
+  { id: 220, trait: "Both characters are musical or famous for singing.", breadth: "broad" },
+  { id: 221, trait: "Both characters are from Disney or Pixar.", breadth: "broad", requiredMedia: ["animation"] },
+  { id: 222, trait: "Both characters are yellow or famously wear yellow.", breadth: "broad" },
+  { id: 1, trait: "Both characters have artificial, robotic, or cybernetic limbs.", breadth: "medium" },
+  { id: 2, trait: "Both characters are known for an iconic scar, eyepatch, or facial marking.", breadth: "broad" },
+  { id: 3, trait: "Both characters possess superhuman durability or regenerative healing.", breadth: "medium" },
+  { id: 4, trait: "Both characters conceal their true face behind a mask, helmet, or heavy disguise.", breadth: "broad" },
+  { id: 5, trait: "Both characters share a distinct, non-human hair or skin color (e.g., silver hair, green skin).", breadth: "broad" },
+  { id: 6, trait: "Both characters underwent an experiment or transformation that permanently changed them.", breadth: "medium" },
+  { id: 7, trait: "Both characters wear an iconic longcoat, cape, or cloak.", breadth: "broad" },
+  { id: 10, trait: "Both characters are notably tiny or towering compared to everyone around them.", breadth: "broad" },
+  { id: 11, trait: "Both characters have prominent horns, wings, or animal appendages.", breadth: "broad" },
+  { id: 12, trait: "Both characters are fathers.", breadth: "broad" },
+  { id: 13, trait: "Both characters have a spouse or a canonical romantic partner.", breadth: "broad" },
+  { id: 14, trait: "Both characters are accompanied by a loyal pet or animal companion.", breadth: "broad" },
+  { id: 15, trait: "Both characters are motivated by avenging a lost family member.", breadth: "medium" },
+  { id: 16, trait: "Both characters mentor a younger hero or prot\xE9g\xE9.", breadth: "broad" },
+  { id: 17, trait: "Both characters are the last surviving member of their clan, race, or order.", breadth: "medium" },
+  { id: 18, trait: "Both characters are royalty who were exiled or renounced their throne.", breadth: "medium" },
+  { id: 20, trait: "Both characters share an intense rivalry with a former friend.", breadth: "medium" },
+  { id: 22, trait: "Both characters have a famous sibling or evil twin.", breadth: "broad" },
+  { id: 24, trait: "Both characters wield a legendary, named weapon (like a famous sword, hammer, or staff).", breadth: "broad" },
+  { id: 27, trait: "Both characters can control a natural element (like fire, ice, lightning, or water).", breadth: "broad" },
+  { id: 28, trait: "Both characters travel in an iconic vehicle, mount, or starship.", breadth: "broad" },
+  { id: 29, trait: "Both characters can travel through time or manipulate time.", breadth: "broad" },
+  { id: 31, trait: "Both characters have psychic or telekinetic powers.", breadth: "medium" },
+  { id: 33, trait: "Both characters are master archers or sharpshooters.", breadth: "medium" },
+  { id: 35, trait: "Both characters are morally grey antiheroes.", breadth: "broad" },
+  { id: 36, trait: "Both characters started out as villains before turning good.", breadth: "broad" },
+  { id: 38, trait: "Both characters were frozen or trapped in stasis for a long time.", breadth: "medium" },
+  { id: 40, trait: "Both characters died and came back to life.", breadth: "broad" },
+  { id: 46, trait: "Both characters serve as commercial or food brand mascots.", breadth: "broad", requiredMedia: ["real_world"] },
+  { id: 47, trait: "Both characters have an obsessive love for a specific food or drink.", breadth: "broad" },
+  { id: 48, trait: "Both characters regularly break the fourth wall and talk to the audience.", breadth: "medium" },
+  { id: 49, trait: "Both characters debuted in the 1980s or 1990s.", breadth: "broad" },
+  { id: 52, trait: "Both characters work as detectives, investigators, or bounty hunters.", breadth: "broad" },
+  { id: 53, trait: "Both characters are eccentric scientists or inventors.", breadth: "broad" },
+  { id: 55, trait: "Both characters are known for a famous catchphrase.", breadth: "broad" },
+  { id: 57, trait: "Both characters wear white cartoon or formal gloves.", breadth: "broad" },
+  { id: 58, trait: "Both characters are predominantly green.", breadth: "broad" },
+  { id: 59, trait: "Both characters are predominantly blue.", breadth: "broad" },
+  { id: 60, trait: "Both characters are predominantly purple or pink.", breadth: "broad" },
+  { id: 61, trait: "Both characters are prehistoric beings (dinosaurs or cavemen).", breadth: "medium" },
+  { id: 62, trait: "Both characters are aquatic or live underwater.", breadth: "broad" },
+  { id: 64, trait: 'Both characters share the first name "John" (or Jon/Jonathan).', breadth: "medium" },
+  { id: 65, trait: 'Both characters share the first name "James" (or Jim/Jimmy).', breadth: "medium" },
+  { id: 66, trait: 'Both characters share the first name "Jack" (or Jackson/Jackie).', breadth: "medium" },
+  { id: 67, trait: "Both characters are core members of a four-person team or quartet.", breadth: "medium" },
+  { id: 68, trait: "Both characters are purely irredeemable, iconic main villains.", breadth: "broad" },
+  { id: 71, trait: "Both characters are completely bald or lack head hair.", breadth: "broad" },
+  { id: 72, trait: "Both characters wear prominent glasses, spectacles, or goggles.", breadth: "broad" },
+  { id: 73, trait: "Both characters wear an iconic hat that rarely comes off.", breadth: "broad" },
+  { id: 76, trait: "Both characters are martial arts experts.", breadth: "medium" },
+  { id: 77, trait: "Both characters are chefs, bakers, or culinary masters.", breadth: "broad" },
+  { id: 78, trait: "Both characters are ghosts, spirits, or undead.", breadth: "broad" },
+  { id: 84, trait: "Both characters are robots or androids with human emotions.", breadth: "broad" },
+  { id: 85, trait: "Both characters are bounty hunters or mercenaries.", breadth: "medium" },
+  { id: 86, trait: "Both characters are shapeshifters or mimics.", breadth: "broad" },
+  { id: 89, trait: "Both characters are vampires or blood-drinking creatures.", breadth: "broad" },
+  { id: 90, trait: "Both characters are aliens living on Earth.", breadth: "broad" },
+  { id: 94, trait: "Both characters are gods, deities, or demigods.", breadth: "medium" },
+  { id: 107, trait: "Both characters are beloved comic-relief sidekicks.", breadth: "broad" },
+  { id: 108, trait: "Both characters were magically transformed into an animal or creature.", breadth: "medium" },
+  { id: 112, trait: "Both characters are teachers, professors, or school headmasters.", breadth: "broad" },
+  { id: 118, trait: "Both characters were raised in the wild or by animals.", breadth: "medium" },
+  { id: 121, trait: "Both characters are toys, puppets, or figures brought to life.", breadth: "medium" },
+  { id: 131, trait: "Both characters have a famous signature laugh.", breadth: "broad" },
+  { id: 163, trait: "Both characters are politicians or world leaders.", breadth: "broad" },
+  { id: 164, trait: "Both characters have regular day jobs.", breadth: "broad" },
+  { id: 165, trait: "Both characters are motivated by protecting a specific city or home.", breadth: "broad" },
+  { id: 166, trait: "Both characters belong to a famous team, organization, or squad.", breadth: "broad" },
+  { id: 167, trait: "Both characters are known for one signature outfit they almost always wear.", breadth: "broad" },
+  { id: 168, trait: "Both characters experienced a major betrayal in their story.", breadth: "broad" },
+  { id: 169, trait: "Both characters have a secret identity or double life.", breadth: "broad" },
+  { id: 170, trait: "Both characters fight using long-range weapons (bows, blasters, or gadgets).", breadth: "broad" },
+  { id: 171, trait: "Both characters follow a strict personal code of honor.", breadth: "broad" },
+  { id: 172, trait: "Both characters come from a magical or supernatural world.", breadth: "broad" },
+  { id: 173, trait: "Both characters have a famous mentor or teacher who guided them.", breadth: "broad" },
+  { id: 174, trait: "Both characters have a famous weakness or tragic flaw.", breadth: "broad" }
 ];
 
 // public/assets/aistudio/TopCharacters_b19eb45c.json
@@ -1824,15 +2992,15 @@ if (topCharactersList.length === 0) {
 }
 if (commonalitiesList.length === 0) {
   commonalitiesList = [
-    { id: 1, trait: "Both characters have artificial, robotic, or cybernetic limbs." },
-    { id: 2, trait: "Both characters are known for an iconic scar, eyepatch, or facial marking." },
-    { id: 4, trait: "Both characters conceal their true face behind a mask, helmet, or heavy disguise." },
-    { id: 12, trait: "Both characters are fathers." },
-    { id: 24, trait: "Both characters wield a legendary, named weapon." },
-    { id: 29, trait: "Both characters possess the ability to travel through time." },
-    { id: 35, trait: "Both characters are morally grey antiheroes." },
-    { id: 52, trait: "Both characters work as cynical private investigators, detectives, or bounty hunters." },
-    { id: 71, trait: "Both characters are completely bald or lack any head hair by design." }
+    { id: 201, trait: "Both characters are from movies that grossed over a billion dollars.", breadth: "broad" },
+    { id: 202, trait: "Both characters are smart.", breadth: "broad" },
+    { id: 203, trait: "Both characters don't wear trousers.", breadth: "broad" },
+    { id: 204, trait: "Both characters are royalty (kings, queens, princes, or princesses).", breadth: "broad" },
+    { id: 205, trait: "Both characters are animals or animal-like creatures.", breadth: "broad" },
+    { id: 208, trait: "Both characters are villains or bad guys.", breadth: "broad" },
+    { id: 72, trait: "Both characters wear prominent glasses, spectacles, or goggles.", breadth: "broad" },
+    { id: 73, trait: "Both characters wear an iconic hat that rarely comes off.", breadth: "broad" },
+    { id: 71, trait: "Both characters are completely bald or lack head hair.", breadth: "broad" }
   ];
 }
 function formatThemeName(trait) {
@@ -1926,25 +3094,70 @@ async function callGeminiSafe(ai, prompt, config = { responseMimeType: "applicat
 }
 var themeCache = /* @__PURE__ */ new Map();
 var inFlightThemeGenerations = /* @__PURE__ */ new Map();
-async function generateRoundTheme(playerCount = 4, excludeIds = [], specificCommonalityId, specificTrait) {
+function buildMediaCacheKey(mediaTypes) {
+  return [...mediaTypes].sort().join(",");
+}
+function getFilteredCharactersForCategory(cat, enabledMediaTypes) {
+  if (!cat) return [];
+  return cat.characters.filter((c) => isCharacterAllowedForMedia(c, enabledMediaTypes));
+}
+function isCommonalityAllowedForMedia(comm, verifiedCat, enabledMediaTypes) {
+  const reqMedia = comm.requiredMedia || verifiedCat?.requiredMedia;
+  if (reqMedia && reqMedia.length > 0) {
+    const hasRequired = reqMedia.some((m) => enabledMediaTypes.includes(m));
+    if (!hasRequired) return false;
+  }
+  return true;
+}
+function isCommonalityBroad(comm, verifiedCat) {
+  if (comm.breadth) return comm.breadth === "broad";
+  if (verifiedCat?.breadth) return verifiedCat.breadth === "broad";
+  return false;
+}
+function buildMediaPromptConstraint(enabledMediaTypes) {
+  if (enabledMediaTypes.length >= ALL_MEDIA_TYPES.length) {
+    return "Draw from a wide variety of mainstream pop culture (movies, TV, animation, anime, video games, comics, books, history).";
+  }
+  const allowedLabels = enabledMediaTypes.map((m) => MEDIA_TYPE_LABELS[m]).join(", ");
+  const excludedLabels = ALL_MEDIA_TYPES.filter((m) => !enabledMediaTypes.includes(m)).map((m) => MEDIA_TYPE_LABELS[m]).join(", ");
+  return `ONLY include characters from these allowed media types: ${allowedLabels}. STRICTLY EXCLUDE any characters from: ${excludedLabels}.`;
+}
+async function generateRoundTheme(playerCount = 4, excludeIds = [], specificCommonalityId, specificTrait, rawMediaTypes) {
+  const enabledMediaTypes = normalizeMediaTypes(rawMediaTypes);
+  const mediaKey = buildMediaCacheKey(enabledMediaTypes);
+  const safePlayerCount = Math.max(2, Math.min(30, Number(playerCount) || 4));
+  const minVerifiedPool = Math.max(safePlayerCount + 2, 6);
   let selectedCommonality;
   if (specificCommonalityId) {
     const found = commonalitiesList.find((c) => c.id === specificCommonalityId);
-    selectedCommonality = found || { id: specificCommonalityId, trait: specificTrait || "Both characters wear iconic accessories." };
+    selectedCommonality = found || {
+      id: specificCommonalityId,
+      trait: specificTrait || "Both characters wear iconic accessories."
+    };
   } else if (specificTrait) {
     const found = commonalitiesList.find((c) => c.trait.toLowerCase() === specificTrait.toLowerCase());
     selectedCommonality = found || { id: Date.now() % 1e4, trait: specificTrait };
   } else {
     const aiAvailable = Boolean(getAI());
-    const eligible = aiAvailable ? commonalitiesList : commonalitiesList.filter((c) => Boolean(findVerifiedCategoryForTrait(c.trait, c.id)));
+    const requireBroad = safePlayerCount >= 5;
+    const eligible = commonalitiesList.filter((c) => {
+      const cat = findVerifiedCategoryForTrait(c.trait, c.id);
+      if (!isCommonalityAllowedForMedia(c, cat, enabledMediaTypes)) return false;
+      if (requireBroad && !isCommonalityBroad(c, cat)) return false;
+      if (!aiAvailable) {
+        if (!cat) return false;
+        return getFilteredCharactersForCategory(cat, enabledMediaTypes).length >= safePlayerCount;
+      }
+      return true;
+    });
     const candidatePool = eligible.filter((c) => !excludeIds.includes(c.id));
     const pool = candidatePool.length > 0 ? candidatePool : eligible.length > 0 ? eligible : commonalitiesList;
     selectedCommonality = pool[Math.floor(Math.random() * pool.length)];
   }
-  const cacheKey = `comm-${selectedCommonality.id || selectedCommonality.trait}`;
+  const cacheKey = `comm-${selectedCommonality.id || selectedCommonality.trait}::${mediaKey}`;
   if (themeCache.has(cacheKey)) {
     const cached = themeCache.get(cacheKey);
-    if (cached.characters.length >= Math.max(playerCount, 4)) {
+    if (cached.characters.length >= Math.max(safePlayerCount, 4)) {
       const shuffledChars = shuffleArray(cached.characters);
       return {
         ...cached,
@@ -1954,13 +3167,15 @@ async function generateRoundTheme(playerCount = 4, excludeIds = [], specificComm
     }
   }
   const verifiedCat = findVerifiedCategoryForTrait(selectedCommonality.trait, selectedCommonality.id);
+  const filteredVerifiedChars = getFilteredCharactersForCategory(verifiedCat, enabledMediaTypes);
   const themeName = formatThemeName(selectedCommonality.trait);
-  if (verifiedCat && verifiedCat.characters.length >= Math.max(playerCount + 2, 6)) {
-    const verifiedChars = shuffleArray(verifiedCat.characters).map((c) => ({
+  if (verifiedCat && filteredVerifiedChars.length >= minVerifiedPool) {
+    const verifiedChars = shuffleArray(filteredVerifiedChars).map((c) => ({
       name: c.name,
       origin: c.origin,
       wikiSlug: c.wikiSlug,
       hint: c.hint,
+      mediaType: classifyCharacterMedia(c.name, c.origin, c.mediaType),
       imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(c.wikiSlug)}?width=400`
     }));
     const resultTheme = {
@@ -1984,77 +3199,108 @@ async function generateRoundTheme(playerCount = 4, excludeIds = [], specificComm
   const generationPromise = (async () => {
     const ai = getAI();
     if (ai) {
-      const targetCount = Math.min(Math.max(playerCount + 3, 8), 12);
-      const verifiedExamples = verifiedCat ? `Examples: ${verifiedCat.characters.slice(0, 4).map((c) => c.name).join(", ")}.
+      const targetCount = Math.min(Math.max(safePlayerCount + 4, 10), 22);
+      const verifiedExamples = filteredVerifiedChars.length > 0 ? `Examples: ${filteredVerifiedChars.slice(0, 4).map((c) => c.name).join(", ")}.
 ` : "";
-      const prompt = `Party game "Jest Guessing". Trait: "${selectedCommonality.trait}".
-${verifiedExamples}List ${targetCount} famous, widely recognizable characters (movies, TV, books, games, history) who STRICTLY and canonically have this exact trait. Never include characters who do not clearly match.
+      const mediaConstraint = buildMediaPromptConstraint(enabledMediaTypes);
+      const prompt = `Party game "Jest Guessing" for ${safePlayerCount} players. Trait: "${selectedCommonality.trait}".
+${verifiedExamples}${mediaConstraint}
+List ${targetCount} famous, widely recognizable characters who STRICTLY and canonically have this exact trait. Never include obscure characters or characters from excluded media types.
 Return ONLY JSON: {"characters":[{"name":"Character Name","origin":"Franchise or World"}]}`;
       const text = await callGeminiSafe(ai, prompt);
       if (text) {
         try {
           const cleaned = text.replace(/^\`\`\`json\s*/i, "").replace(/\`\`\`$/i, "").trim();
           const parsed = JSON.parse(cleaned);
-          if (parsed.characters && Array.isArray(parsed.characters) && parsed.characters.length >= 4) {
+          if (parsed.characters && Array.isArray(parsed.characters) && parsed.characters.length >= 2) {
             const seenNames = /* @__PURE__ */ new Set();
             const mergedChars = [];
-            if (verifiedCat) {
-              for (const c of verifiedCat.characters) {
-                seenNames.add(c.name.toLowerCase());
-                mergedChars.push({
-                  name: c.name,
-                  origin: c.origin,
-                  wikiSlug: c.wikiSlug,
-                  hint: c.hint,
-                  imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(c.wikiSlug)}?width=400`
-                });
-              }
+            for (const c of filteredVerifiedChars) {
+              seenNames.add(c.name.toLowerCase());
+              mergedChars.push({
+                name: c.name,
+                origin: c.origin,
+                wikiSlug: c.wikiSlug,
+                hint: c.hint,
+                mediaType: classifyCharacterMedia(c.name, c.origin, c.mediaType),
+                imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(c.wikiSlug)}?width=400`
+              });
             }
             for (const c of parsed.characters) {
               const name = String(c.name || "").trim();
+              const origin = String(c.origin || "Pop Culture").trim();
               const lower = name.toLowerCase();
-              if (lower && !seenNames.has(lower)) {
-                seenNames.add(lower);
-                const slug = c.wikiSlug || name.replace(/\s+/g, "_");
-                mergedChars.push({
-                  name,
-                  origin: String(c.origin || "Pop Culture").trim(),
-                  wikiSlug: slug,
-                  hint: c.hint || `Matches ${themeName}`,
-                  imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(slug)}?width=400`
-                });
-              }
+              if (!lower || seenNames.has(lower)) continue;
+              if (!isCharacterAllowedForMedia({ name, origin }, enabledMediaTypes)) continue;
+              seenNames.add(lower);
+              const slug = c.wikiSlug || name.replace(/\s+/g, "_");
+              mergedChars.push({
+                name,
+                origin,
+                wikiSlug: slug,
+                hint: c.hint || `Matches ${themeName}`,
+                mediaType: classifyCharacterMedia(name, origin),
+                imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(slug)}?width=400`
+              });
             }
-            const resultTheme = {
-              id: `commonality-${selectedCommonality.id}-${Date.now()}`,
-              commonalityId: selectedCommonality.id,
-              name: themeName,
-              characters: shuffleArray(mergedChars)
-            };
-            themeCache.set(cacheKey, resultTheme);
-            return resultTheme;
+            if (mergedChars.length >= Math.min(safePlayerCount, 4)) {
+              const resultTheme = {
+                id: `commonality-${selectedCommonality.id}-${Date.now()}`,
+                commonalityId: selectedCommonality.id,
+                name: themeName,
+                characters: shuffleArray(mergedChars)
+              };
+              themeCache.set(cacheKey, resultTheme);
+              return resultTheme;
+            }
           }
         } catch {
         }
       }
     }
-    const isExactFallback = Boolean(verifiedCat);
-    const fallbackCat = verifiedCat || VERIFIED_CATEGORIES[Math.floor(Math.random() * VERIFIED_CATEGORIES.length)];
-    const fallbackChars = shuffleArray(fallbackCat.characters).map((c) => ({
+    const exactHasEnough = filteredVerifiedChars.length >= Math.min(safePlayerCount, 2);
+    let fallbackCat = verifiedCat || VERIFIED_CATEGORIES[0];
+    let fallbackFiltered = filteredVerifiedChars;
+    if (!exactHasEnough) {
+      const compatibleCats = VERIFIED_CATEGORIES.map((cat) => ({
+        cat,
+        chars: getFilteredCharactersForCategory(cat, enabledMediaTypes)
+      })).filter((entry) => entry.chars.length >= safePlayerCount).sort((a, b) => b.chars.length - a.chars.length);
+      if (compatibleCats.length > 0) {
+        const pickPool = compatibleCats.slice(0, Math.min(12, compatibleCats.length));
+        const chosen = pickPool[Math.floor(Math.random() * pickPool.length)];
+        fallbackCat = chosen.cat;
+        fallbackFiltered = chosen.chars;
+      } else {
+        const bestAny = VERIFIED_CATEGORIES.map((cat) => ({
+          cat,
+          chars: getFilteredCharactersForCategory(cat, enabledMediaTypes)
+        })).sort((a, b) => b.chars.length - a.chars.length)[0];
+        if (bestAny && bestAny.chars.length > 0) {
+          fallbackCat = bestAny.cat;
+          fallbackFiltered = bestAny.chars;
+        } else {
+          fallbackCat = VERIFIED_CATEGORIES[0];
+          fallbackFiltered = fallbackCat.characters;
+        }
+      }
+    }
+    const fallbackChars = shuffleArray(fallbackFiltered).map((c) => ({
       name: c.name,
       origin: c.origin,
       wikiSlug: c.wikiSlug,
       hint: c.hint,
+      mediaType: classifyCharacterMedia(c.name, c.origin, c.mediaType),
       imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(c.wikiSlug)}?width=400`
     }));
-    const fallbackCommonalityId = isExactFallback ? selectedCommonality.id : fallbackCat.commonalityIds?.[0] ?? selectedCommonality.id;
+    const fallbackCommonalityId = exactHasEnough ? selectedCommonality.id : fallbackCat.commonalityIds?.[0] ?? selectedCommonality.id;
     const fallbackResult = {
       id: `commonality-${fallbackCommonalityId}-${Date.now()}`,
       commonalityId: fallbackCommonalityId,
-      name: isExactFallback ? themeName : fallbackCat.name,
+      name: exactHasEnough ? themeName : fallbackCat.name,
       characters: fallbackChars
     };
-    if (isExactFallback) {
+    if (exactHasEnough) {
       themeCache.set(cacheKey, fallbackResult);
     }
     return fallbackResult;
@@ -2072,10 +3318,17 @@ app.post("/api/round-theme", async (req, res) => {
       players = [],
       excludeCommonalityIds = [],
       specificCommonalityId,
-      specificTrait
+      specificTrait,
+      mediaTypes
     } = req.body || {};
     const count = Array.isArray(players) && players.length > 0 ? players.length : 4;
-    const theme = await generateRoundTheme(count, excludeCommonalityIds, specificCommonalityId, specificTrait);
+    const theme = await generateRoundTheme(
+      count,
+      excludeCommonalityIds,
+      specificCommonalityId,
+      specificTrait,
+      mediaTypes
+    );
     res.json(theme);
   } catch (err) {
     console.error("Error in /api/round-theme:", err);
@@ -2090,58 +3343,102 @@ app.get("/api/candidate-commonalities", (req, res) => {
   try {
     const excludeIds = parseIdList(req.query.exclude);
     const recentIds = parseIdList(req.query.recent);
+    const rawCount = Number(req.query.playerCount);
+    const playerCount = Number.isFinite(rawCount) && rawCount >= 2 ? Math.min(30, Math.round(rawCount)) : 4;
+    const enabledMediaTypes = normalizeMediaTypes(req.query.mediaTypes);
     const excludeSet = new Set(excludeIds);
     const recentSet = new Set(recentIds);
     const recentOrder = /* @__PURE__ */ new Map();
     recentIds.forEach((id, idx) => recentOrder.set(id, idx));
     const aiAvailable = Boolean(getAI());
-    let eligibleCatalog;
-    if (aiAvailable) {
-      eligibleCatalog = commonalitiesList;
-    } else {
+    const minPreferredChars = Math.max(playerCount + 2, 6);
+    const minHardChars = Math.max(playerCount, 4);
+    const requireBroadOnly = playerCount >= 5;
+    const buildEligible = (strictBuffer, broadOnly) => {
       const seenCatIds = /* @__PURE__ */ new Set();
-      eligibleCatalog = commonalitiesList.filter((c) => {
+      return commonalitiesList.filter((c) => {
         const cat = findVerifiedCategoryForTrait(c.trait, c.id);
-        if (!cat || seenCatIds.has(cat.id)) return false;
-        seenCatIds.add(cat.id);
+        if (!isCommonalityAllowedForMedia(c, cat, enabledMediaTypes)) return false;
+        if (broadOnly && !isCommonalityBroad(c, cat)) return false;
+        if (!aiAvailable) {
+          if (!cat || seenCatIds.has(cat.id)) return false;
+          const matchingCount = getFilteredCharactersForCategory(cat, enabledMediaTypes).length;
+          const needed = strictBuffer ? minPreferredChars : minHardChars;
+          if (matchingCount < needed) return false;
+          seenCatIds.add(cat.id);
+          return true;
+        }
+        if (cat) {
+          if (seenCatIds.has(cat.id)) return false;
+          seenCatIds.add(cat.id);
+        }
         return true;
       });
-      if (eligibleCatalog.length < 3) {
-        eligibleCatalog = commonalitiesList;
-      }
+    };
+    let eligibleCatalog = buildEligible(true, requireBroadOnly);
+    if (eligibleCatalog.length < 3) {
+      eligibleCatalog = buildEligible(false, requireBroadOnly);
     }
-    const freshPool = shuffleArray(
-      eligibleCatalog.filter((c) => !excludeSet.has(c.id) && !recentSet.has(c.id))
-    );
-    const unplayedRecentPool = eligibleCatalog.filter((c) => !excludeSet.has(c.id) && recentSet.has(c.id)).sort((a, b) => (recentOrder.get(a.id) ?? 0) - (recentOrder.get(b.id) ?? 0));
-    const immediateRecentSet = new Set(recentIds.slice(-6));
-    const wrapFreshPool = shuffleArray(
-      eligibleCatalog.filter((c) => !immediateRecentSet.has(c.id))
-    );
-    const wrapFallbackPool = shuffleArray(eligibleCatalog);
+    if (eligibleCatalog.length < 3) {
+      eligibleCatalog = buildEligible(false, false);
+    }
+    if (eligibleCatalog.length < 3) {
+      eligibleCatalog = VERIFIED_CATEGORIES.map((cat) => ({
+        comm: {
+          id: cat.commonalityIds?.[0] ?? 9e3,
+          trait: cat.trait,
+          breadth: cat.breadth ?? "broad"
+        },
+        count: getFilteredCharactersForCategory(cat, enabledMediaTypes).length
+      })).sort((a, b) => b.count - a.count).slice(0, 12).map((entry) => entry.comm);
+    }
+    const broadCatalog = eligibleCatalog.filter((c) => {
+      const cat = findVerifiedCategoryForTrait(c.trait, c.id);
+      return isCommonalityBroad(c, cat);
+    });
+    const pickFromCatalog = (catalog, limit, orderedCandidates2, pickedIds2, pickedVerifiedCatIds2) => {
+      const freshPool = shuffleArray(
+        catalog.filter((c) => !excludeSet.has(c.id) && !recentSet.has(c.id))
+      );
+      const unplayedRecentPool = catalog.filter((c) => !excludeSet.has(c.id) && recentSet.has(c.id)).sort((a, b) => (recentOrder.get(a.id) ?? 0) - (recentOrder.get(b.id) ?? 0));
+      const immediateRecentSet = new Set(recentIds.slice(-6));
+      const wrapFreshPool = shuffleArray(
+        catalog.filter((c) => !immediateRecentSet.has(c.id))
+      );
+      const wrapFallbackPool = shuffleArray(catalog);
+      const tryAddFrom = (list) => {
+        for (const item of list) {
+          if (orderedCandidates2.length >= limit) break;
+          if (pickedIds2.has(item.id)) continue;
+          const cat = findVerifiedCategoryForTrait(item.trait, item.id);
+          if (cat && pickedVerifiedCatIds2.has(cat.id)) continue;
+          pickedIds2.add(item.id);
+          if (cat) pickedVerifiedCatIds2.add(cat.id);
+          orderedCandidates2.push(item);
+        }
+      };
+      tryAddFrom(freshPool);
+      tryAddFrom(unplayedRecentPool);
+      tryAddFrom(wrapFreshPool);
+      tryAddFrom(wrapFallbackPool);
+    };
     const orderedCandidates = [];
     const pickedIds = /* @__PURE__ */ new Set();
     const pickedVerifiedCatIds = /* @__PURE__ */ new Set();
-    const tryAddFrom = (list) => {
-      for (const item of list) {
-        if (orderedCandidates.length >= 3) break;
-        if (pickedIds.has(item.id)) continue;
-        const cat = findVerifiedCategoryForTrait(item.trait, item.id);
-        if (cat && pickedVerifiedCatIds.has(cat.id)) continue;
-        pickedIds.add(item.id);
-        if (cat) pickedVerifiedCatIds.add(cat.id);
-        orderedCandidates.push(item);
-      }
-    };
-    tryAddFrom(freshPool);
-    tryAddFrom(unplayedRecentPool);
-    tryAddFrom(wrapFreshPool);
-    tryAddFrom(wrapFallbackPool);
-    const candidates = orderedCandidates.slice(0, 3).map((c) => ({
-      id: c.id,
-      trait: c.trait,
-      formattedName: formatThemeName(c.trait)
-    }));
+    const broadSlots = requireBroadOnly ? 3 : 2;
+    if (broadCatalog.length > 0) {
+      pickFromCatalog(broadCatalog, broadSlots, orderedCandidates, pickedIds, pickedVerifiedCatIds);
+    }
+    pickFromCatalog(eligibleCatalog, 3, orderedCandidates, pickedIds, pickedVerifiedCatIds);
+    const candidates = shuffleArray(orderedCandidates.slice(0, 3)).map((c) => {
+      const cat = findVerifiedCategoryForTrait(c.trait, c.id);
+      return {
+        id: c.id,
+        trait: c.trait,
+        formattedName: formatThemeName(c.trait),
+        breadth: isCommonalityBroad(c, cat) ? "broad" : "medium"
+      };
+    });
     res.json({
       candidates,
       catalogSize: eligibleCatalog.length
@@ -2153,7 +3450,14 @@ app.get("/api/candidate-commonalities", (req, res) => {
 });
 app.post("/api/reroll-character", async (req, res) => {
   try {
-    const { trait = "", commonalityId, excludeSlugs = [], excludeNames = [] } = req.body || {};
+    const {
+      trait = "",
+      commonalityId,
+      excludeSlugs = [],
+      excludeNames = [],
+      mediaTypes
+    } = req.body || {};
+    const enabledMediaTypes = normalizeMediaTypes(mediaTypes);
     const excludeSet = /* @__PURE__ */ new Set([
       ...excludeSlugs.map((s) => String(s).toLowerCase()),
       ...excludeNames.map((n) => String(n).toLowerCase())
@@ -2163,7 +3467,7 @@ app.post("/api/reroll-character", async (req, res) => {
       typeof commonalityId === "number" ? commonalityId : void 0
     );
     if (cat) {
-      const candidates = cat.characters.filter(
+      const candidates = getFilteredCharactersForCategory(cat, enabledMediaTypes).filter(
         (c) => !excludeSet.has(c.wikiSlug.toLowerCase()) && !excludeSet.has(c.name.toLowerCase())
       );
       if (candidates.length > 0) {
@@ -2171,6 +3475,7 @@ app.post("/api/reroll-character", async (req, res) => {
         return res.json({
           character: {
             ...pick,
+            mediaType: classifyCharacterMedia(pick.name, pick.origin, pick.mediaType),
             imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(pick.wikiSlug)}?width=400`
           }
         });
@@ -2178,7 +3483,9 @@ app.post("/api/reroll-character", async (req, res) => {
     }
     const ai = getAI();
     if (ai) {
+      const mediaConstraint = buildMediaPromptConstraint(enabledMediaTypes);
       const prompt = `Party game "Jest Guessing". Trait: "${trait}".
+${mediaConstraint}
 Give ONE famous, recognizable character who STRICTLY has this trait and is NOT in: ${Array.from(excludeSet).slice(0, 50).join(", ")}.
 Return ONLY JSON: {"name":"Character Name","origin":"Franchise or World"}`;
       const text = await callGeminiSafe(ai, prompt);
@@ -2187,14 +3494,16 @@ Return ONLY JSON: {"name":"Character Name","origin":"Franchise or World"}`;
           const cleaned = text.replace(/^\`\`\`json\s*/i, "").replace(/\`\`\`$/i, "").trim();
           const parsed = JSON.parse(cleaned);
           const name = String(parsed.name || "").trim();
-          if (name && !excludeSet.has(name.toLowerCase())) {
+          const origin = String(parsed.origin || "Pop Culture").trim();
+          if (name && !excludeSet.has(name.toLowerCase()) && isCharacterAllowedForMedia({ name, origin }, enabledMediaTypes)) {
             const slug = parsed.wikiSlug || name.replace(/\s+/g, "_");
             return res.json({
               character: {
                 name,
-                origin: String(parsed.origin || "Pop Culture").trim(),
+                origin,
                 wikiSlug: slug,
                 hint: parsed.hint || `Matches ${trait}`,
+                mediaType: classifyCharacterMedia(name, origin),
                 imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(slug)}?width=400`
               }
             });
@@ -2204,7 +3513,7 @@ Return ONLY JSON: {"name":"Character Name","origin":"Franchise or World"}`;
       }
     }
     const fallbackCand = topCharactersList.find(
-      (c) => !excludeSet.has(c.name.toLowerCase())
+      (c) => !excludeSet.has(c.name.toLowerCase()) && isCharacterAllowedForMedia({ name: c.name, origin: c.origin }, enabledMediaTypes)
     );
     if (fallbackCand) {
       return res.json({
@@ -2213,6 +3522,7 @@ Return ONLY JSON: {"name":"Character Name","origin":"Franchise or World"}`;
           origin: fallbackCand.origin,
           wikiSlug: fallbackCand.name.replace(/\s+/g, "_"),
           hint: `Famous figure from ${fallbackCand.origin}`,
+          mediaType: classifyCharacterMedia(fallbackCand.name, fallbackCand.origin),
           imageUrl: `https://en.wikipedia.org/wiki/Special:FilePath/${encodeURIComponent(fallbackCand.name.replace(/\s+/g, "_"))}?width=400`
         }
       });
